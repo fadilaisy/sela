@@ -1,0 +1,202 @@
+// Provider Custom UI: P1 request overview -> P2 what-if -> P3 offer -> P4 confirm.
+// All data goes through SelaClient (bridge in Forge, in-memory sample elsewhere).
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ApiResult, ProviderRequestView } from '../../../src/shared/api.ts';
+import type { IsoDate } from '../../../src/shared/types.ts';
+import type { SelaClient, UiOperationInput, UiOperationName, UiOperationOutput } from '../../ui/data/contract.ts';
+import { createSampleClient } from '../../ui/data/sample-client.ts';
+import { currentRevision, draftRevision } from '../../ui/data/model.ts';
+import { addDays, dateInZone } from '../../ui/format.ts';
+import { initWhatIf, whatIfReducer, type WhatIfAction, type WhatIfInputs, type WhatIfState } from './whatif/engine.ts';
+import type { Plan } from '../../../src/solver/types.ts';
+import type { Screen } from './shell.tsx';
+import { Overview, EmptyState, DeniedState, LoadError } from './screens/Overview.tsx';
+import { WhatIf } from './screens/WhatIf.tsx';
+import { Offer } from './screens/Offer.tsx';
+import { Confirm } from './screens/Confirm.tsx';
+import { LoadingScreen } from './screens/Loading.tsx';
+
+/** The alternative the provider chose in P2, carried to P3 for pricing. */
+export interface PendingOffer {
+  inputs: WhatIfInputs;
+  /** Decision day the solver priced; null when dates are hidden. */
+  decisionDay: IsoDate | null;
+  plan: Plan;
+  label: string;
+  moneyHidden: boolean;
+}
+
+type Load =
+  | { status: 'loading' }
+  | { status: 'ready'; view: ProviderRequestView }
+  | { status: 'denied'; message: string }
+  | { status: 'empty' }
+  | { status: 'error'; message: string };
+
+export interface ProviderApp {
+  client: SelaClient;
+  view: ProviderRequestView;
+  /** Today's date in the baseline time zone. */
+  today: IsoDate;
+  sample: boolean;
+  screen: Screen;
+  navigate: (screen: Screen) => void;
+  reload: () => Promise<ProviderRequestView | null>;
+  /** Runs an operation; on failure records the message for the screen and returns null. */
+  call: <K extends UiOperationName>(op: K, input: UiOperationInput<K>) => Promise<UiOperationOutput<K> | null>;
+  actionError: string | null;
+  clearError: () => void;
+  busy: boolean;
+  whatIf: WhatIfState;
+  dispatchWhatIf: (action: WhatIfAction) => void;
+  restartWhatIf: (view?: ProviderRequestView) => void;
+  /** Quote expiry as a calendar date (end of day in the baseline zone). Independent of the forecast day. */
+  validUntil: IsoDate | null;
+  setValidUntil: (d: IsoDate | null) => void;
+  pending: PendingOffer | null;
+  setPending: (p: PendingOffer | null) => void;
+}
+
+const Ctx = createContext<ProviderApp | null>(null);
+
+export function useProviderApp(): ProviderApp {
+  const app = useContext(Ctx);
+  if (!app) throw new Error('useProviderApp outside <App>');
+  return app;
+}
+
+/** Screen to open after a load, from where the request is in SM01/SM02. */
+export function defaultScreen(view: ProviderRequestView): Screen {
+  if (view.execution) return 'confirm';
+  const rev = currentRevision(view);
+  if (rev && ['Accepted', 'Confirmed'].includes(rev.state)) return 'confirm';
+  if (rev?.state === 'Stale' && view.consents.some((c) => c.revisionId === rev.revisionId && c.action === 'accept')) return 'confirm';
+  return 'overview';
+}
+
+function defaultExpiry(view: ProviderRequestView, today: IsoDate): IsoDate {
+  const draft = draftRevision(view);
+  if (draft?.validUntil) return dateInZone(draft.validUntil, view.baseline.timeZone);
+  const next = addDays(today, 1);
+  return next > view.baseline.targetDate ? view.baseline.targetDate : next;
+}
+
+export interface AppProps {
+  client: SelaClient;
+  /** First screen; defaults from the request state. Tests use it to open P2 directly. */
+  initialScreen?: Screen;
+}
+
+export function App({ client: initialClient, initialScreen }: AppProps) {
+  const [client, setClient] = useState(initialClient);
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [screen, setScreen] = useState<Screen | null>(initialScreen ?? null);
+  const [whatIf, setWhatIf] = useState<WhatIfState | null>(null);
+  const [validUntil, setValidUntil] = useState<IsoDate | null>(null);
+  const [pending, setPending] = useState<PendingOffer | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = client.defaultRequestId;
+  const loadSeq = useRef(0);
+
+  const reload = useCallback(async (): Promise<ProviderRequestView | null> => {
+    if (!requestId) {
+      setLoad({ status: 'empty' });
+      return null;
+    }
+    const seq = ++loadSeq.current;
+    let r: ApiResult<ProviderRequestView>;
+    try {
+      r = await client.invoke('provider.getWorkspace', { requestId });
+    } catch (e) {
+      if (seq === loadSeq.current) setLoad({ status: 'error', message: (e as Error).message });
+      return null;
+    }
+    if (seq !== loadSeq.current) return null;
+    if (!r.ok) {
+      setLoad(r.error.code === 'ACCESS_DENIED' ? { status: 'denied', message: r.error.message } : { status: 'error', message: r.error.message });
+      return null;
+    }
+    const view = r.data;
+    const today = dateInZone(client.now(), view.baseline.timeZone);
+    setLoad({ status: 'ready', view });
+    setScreen((s) => s ?? defaultScreen(view));
+    setWhatIf((w) => w ?? initWhatIf(view, today));
+    setValidUntil((v) => v ?? defaultExpiry(view, today));
+    return view;
+  }, [client, requestId]);
+
+  useEffect(() => {
+    setLoad({ status: 'loading' });
+    void reload();
+  }, [reload]);
+
+  const view = load.status === 'ready' ? load.view : null;
+  const today = view ? dateInZone(client.now(), view.baseline.timeZone) : null;
+
+  const call = useCallback(
+    async <K extends UiOperationName>(op: K, input: UiOperationInput<K>): Promise<UiOperationOutput<K> | null> => {
+      setBusy(true);
+      setActionError(null);
+      try {
+        const r = await client.invoke(op, input);
+        if (!r.ok) {
+          setActionError(r.error.message);
+          return null;
+        }
+        return r.data;
+      } catch (e) {
+        setActionError(`Couldn't reach Sela: ${(e as Error).message}`);
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [client],
+  );
+
+  const app = useMemo<ProviderApp | null>(() => {
+    if (!view || !today || !whatIf || !screen) return null;
+    return {
+      client,
+      view,
+      today,
+      sample: client.mode === 'sample',
+      screen,
+      navigate: (s) => {
+        setActionError(null);
+        setScreen(s);
+      },
+      reload,
+      call,
+      actionError,
+      clearError: () => setActionError(null),
+      busy,
+      whatIf,
+      dispatchWhatIf: (a) => setWhatIf((w) => (w ? whatIfReducer(w, a) : w)),
+      restartWhatIf: (v = view) => setWhatIf(initWhatIf(v, today)),
+      validUntil,
+      setValidUntil,
+      pending,
+      setPending,
+    };
+  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
+
+  const sample = client.mode === 'sample';
+  if (load.status === 'loading') return <LoadingScreen sample={sample} />;
+  if (load.status === 'empty') {
+    return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
+  }
+  if (load.status === 'denied') return <DeniedState sample={sample} />;
+  if (load.status === 'error' || !app) {
+    return <LoadError sample={sample} message={load.status === 'error' ? load.message : 'Loading'} onRetry={() => void reload()} />;
+  }
+  return (
+    <Ctx.Provider value={app}>
+      {app.screen === 'overview' && <Overview />}
+      {app.screen === 'whatif' && <WhatIf />}
+      {app.screen === 'offer' && <Offer />}
+      {app.screen === 'confirm' && <Confirm />}
+    </Ctx.Provider>
+  );
+}

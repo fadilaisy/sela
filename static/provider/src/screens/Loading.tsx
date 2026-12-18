@@ -1,0 +1,35 @@
+// Loading state (P2Loading): skeleton rows plus a plain-language progress list.
+import { Card, Skeleton } from '../../../ui/primitives/index.ts';
+import { Page } from '../shell.tsx';
+
+const WIDTHS = [140, 120, 112, 96, 128, 116, 104, 120];
+
+export function LoadingScreen({ sample }: { sample: boolean }) {
+  return (
+    <Page screen="whatif" breadcrumb="Sela" title="Loading the release" sample={sample} showStepper={false} busy>
+      <div className="sela-split">
+        <Card flush title="Launch scope" className="sela-split__main" aria-busy="true">
+          <div className="sela-rows">
+            {WIDTHS.map((w, i) => (
+              <div key={i} className="sela-row">
+                <span className="sela-row__name">
+                  <Skeleton width={w} />
+                  <Skeleton width={56} height={8} />
+                </span>
+                <Skeleton width={64} />
+                <Skeleton width={88} />
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card as="aside" title="Finding options" className="sela-split__side">
+          <ol className="sela-progress" aria-live="polite">
+            <li>Reading the release and its features</li>
+            <li>Loading hours left and the daily plan</li>
+            <li>Trying scope changes that fit</li>
+          </ol>
+        </Card>
+      </div>
+    </Page>
+  );
+}

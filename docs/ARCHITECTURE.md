@@ -83,3 +83,21 @@ npm run check
 
 `check` runs `tsc --noEmit` and `node --test` (Node 22.18+ strips TypeScript
 types natively, so tests need no build step).
+
+## Custom UIs (SCRUM-87)
+
+| Path | What it holds |
+| --- | --- |
+| `static/ui/` | Shared by both Custom UIs: design tokens (`tokens.css`), primitives (Button, Card, Stepper, SegmentedControl, Toggle, Notice, Money, Skeleton), formatting, and the data adapter |
+| `static/ui/data/` | `SelaClient.invoke(op, input)` typed on `ApiContract` plus `ProposedContract`; `createBridgeClient` (@forge/bridge) and `createSampleClient` (in-memory Atlas + solver + consent) |
+| `static/provider/` | Provider Custom UI (Vite + React 18), built to `static/provider/build` |
+
+Sample data is used outside Forge or with `VITE_SELA_DATA=sample`; `?scenario=empty|denied|money-hidden|dates-hidden`
+opens the other sample states. `ProposedContract` holds `provider.saveDraft` and `provider.confirmStaffing`, which
+the provider flow needs and `src/shared/api.ts` does not define yet.
+
+```
+npm run dev:provider   # local dev server, sample data
+npm run build:ui       # static/provider/build
+npm run check          # backend typecheck + tests, UI typecheck + Vitest
+```

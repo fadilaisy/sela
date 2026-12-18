@@ -10,10 +10,31 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\" \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "typecheck:ui": "tsc --noEmit -p static/tsconfig.json",
+    "test:ui": "vitest run --config static/vitest.config.ts",
+    "check:ui": "npm run typecheck:ui && npm run test:ui",
+    "build:ui": "vite build --config static/provider/vite.config.ts",
+    "dev:provider": "vite --config static/provider/vite.config.ts",
+    "check": "npm run typecheck && npm test && npm run check:ui"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.0.0",
-    "typescript": "^5.9.0"
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@forge/bridge": "^7.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

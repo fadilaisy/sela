@@ -1,0 +1,108 @@
+/* Sela design tokens. Neutral ramp and stage hues from the restyle SPEC; layout and
+   emphasis rules from PILOT (neutral chrome, ink primary, stage colour only in the
+   current step, selected sub-choices, focus ring and data marks). */
+:root {
+  /* Neutral ramp */
+  --sela-ink: #1a1d29;
+  --sela-charcoal: #3d3f4a;
+  --sela-muted: #5e6470;
+  --sela-slate: #7d8491;
+  --sela-silver: #b1b2b5;
+  --sela-canvas: #f3f4f6;
+  --sela-surface: #ffffff;
+  --sela-sunken: #ecedf0;
+  --sela-hairline: rgba(26, 29, 41, 0.1);
+  --sela-hairline-strong: rgba(26, 29, 41, 0.16);
+
+  /* Stage hues: d1 level-1, d2 darker sub-level, d3 deepest, tint, line */
+  --sela-request-d1: #4a4f8c;
+  --sela-request-d2: #353a6e;
+  --sela-request-d3: #23264a;
+  --sela-request-tint: #eeeff7;
+  --sela-request-line: #cfd1e8;
+  --sela-request-data2: #a9add6;
+
+  --sela-whatif-d1: #2f62b0;
+  --sela-whatif-d2: #1f4886;
+  --sela-whatif-d3: #142f59;
+  --sela-whatif-tint: #e8eff9;
+  --sela-whatif-line: #c4d4ee;
+  --sela-whatif-data2: #9db8e3;
+
+  --sela-offer-d1: #1f6f78;
+  --sela-offer-d2: #165359;
+  --sela-offer-d3: #0d363b;
+  --sela-offer-tint: #e5f1f2;
+  --sela-offer-line: #b9dadd;
+  --sela-offer-data2: #8cc3c8;
+
+  --sela-confirm-d1: #9a5a1f;
+  --sela-confirm-d2: #74431a;
+  --sela-confirm-d3: #4b2b11;
+  --sela-confirm-tint: #f8efe5;
+  --sela-confirm-line: #e8d2b6;
+  --sela-confirm-data2: #d9b48a;
+
+  /* Semantic, meaning only */
+  --sela-success: #2e6b4f;
+  --sela-success-bg: #e6f2eb;
+  --sela-warning: #8a5a00;
+  --sela-warning-bg: #fbf1dc;
+  --sela-danger: #a3352b;
+  --sela-danger-bg: #f9e7e5;
+
+  /* Current stage (overridden by data-stage) */
+  --stage-d1: var(--sela-whatif-d1);
+  --stage-d2: var(--sela-whatif-d2);
+  --stage-d3: var(--sela-whatif-d3);
+  --stage-tint: var(--sela-whatif-tint);
+  --stage-line: var(--sela-whatif-line);
+  --stage-data2: var(--sela-whatif-data2);
+
+  --sela-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sela-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --sela-radius-sm: 6px;
+  --sela-radius: 8px;
+  --sela-radius-card: 12px;
+  --sela-target: 40px;
+  --sela-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  :root {
+    --sela-target: 44px;
+  }
+}
+
+[data-stage='request'] {
+  --stage-d1: var(--sela-request-d1);
+  --stage-d2: var(--sela-request-d2);
+  --stage-d3: var(--sela-request-d3);
+  --stage-tint: var(--sela-request-tint);
+  --stage-line: var(--sela-request-line);
+  --stage-data2: var(--sela-request-data2);
+}
+[data-stage='whatif'] {
+  --stage-d1: var(--sela-whatif-d1);
+  --stage-d2: var(--sela-whatif-d2);
+  --stage-d3: var(--sela-whatif-d3);
+  --stage-tint: var(--sela-whatif-tint);
+  --stage-line: var(--sela-whatif-line);
+  --stage-data2: var(--sela-whatif-data2);
+}
+[data-stage='offer'] {
+  --stage-d1: var(--sela-offer-d1);
+  --stage-d2: var(--sela-offer-d2);
+  --stage-d3: var(--sela-offer-d3);
+  --stage-tint: var(--sela-offer-tint);
+  --stage-line: var(--sela-offer-line);
+  --stage-data2: var(--sela-offer-data2);
+}
+[data-stage='confirm'] {
+  --stage-d1: var(--sela-confirm-d1);
+  --stage-d2: var(--sela-confirm-d2);
+  --stage-d3: var(--sela-confirm-d3);
+  --stage-tint: var(--sela-confirm-tint);
+  --stage-line: var(--sela-confirm-line);
+  --stage-data2: var(--sela-confirm-data2);
+}
