@@ -87,7 +87,7 @@ export function AcceptScreen() {
             </div>
             <div>
               <dt>Offer</dt>
-              <dd>Offer {offer.version} · answer by {offer.validUntil ? formatShortDate(expiryDate(offer.validUntil)) : 'no deadline set'}</dd>
+              <dd>Offer {offer.version} · {offer.validUntil ? `answer by ${formatShortDate(expiryDate(offer.validUntil))}` : 'no deadline set'}</dd>
             </div>
           </dl>
           <div className="sela-proposal__table" role="table" aria-label="What you accept">
