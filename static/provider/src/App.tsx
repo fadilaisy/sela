@@ -131,6 +131,15 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
     void reload();
   }, [reload]);
 
+  // Shared sample (SCRUM-92): read again when the client portal in another tab changes it.
+  useEffect(
+    () =>
+      client.sample?.subscribe?.((kind) => {
+        if (kind === 'change') void reload();
+      }),
+    [client, reload],
+  );
+
   const view = load.status === 'ready' ? load.view : null;
   const today = view ? dateInZone(client.now(), view.baseline.timeZone) : null;
 

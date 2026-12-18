@@ -42,6 +42,11 @@ export interface ClientApp {
   /** Deliverable ids the client wants kept: request locks plus the ones protected on C2. */
   protectedIds: Set<string>;
   toggleProtected: (id: string) => void;
+  /**
+   * True in the shared sample (SCRUM-92): Protect saves the feature as a client lock on
+   * the request, so the provider sees it at once, and it can be switched off again here.
+   */
+  protectSaved: boolean;
   acceptedOptionId: string | null;
   setAcceptedOptionId: (id: string | null) => void;
   note: Note;
@@ -113,6 +118,15 @@ export function App({ portal, initialScreen }: AppProps) {
     void reload();
   }, [reload]);
 
+  // Shared sample (SCRUM-92): read again when the provider in another tab changes it.
+  useEffect(
+    () =>
+      portal.sample?.subscribe?.((kind) => {
+        if (kind === 'change') void reload();
+      }),
+    [portal, reload],
+  );
+
   const view = load.status === 'ready' ? load.view : null;
   // A newer offer replaces the one the server called out of date.
   const liveStale = staleOffer && (!view?.offer || view.offer.revisionId === staleOffer.revisionId) ? staleOffer : null;
@@ -137,13 +151,18 @@ export function App({ portal, initialScreen }: AppProps) {
       selectedOptionId,
       selectOption: setSelected,
       protectedIds,
-      toggleProtected: (id) =>
+      toggleProtected: (id) => {
+        const on = !protectedIds.has(id);
         setProtected((p) => {
           const next = new Set(p);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
+          if (on) next.add(id);
+          else next.delete(id);
           return next;
-        }),
+        });
+        const save = portal.sample?.setClientLock;
+        if (save) void save(id, on).then(() => reload());
+      },
+      protectSaved: !!portal.sample?.setClientLock,
       acceptedOptionId,
       setAcceptedOptionId,
       note,

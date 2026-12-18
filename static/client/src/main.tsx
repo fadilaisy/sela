@@ -10,15 +10,28 @@ import '../../ui/layout.css';
 import './client.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { SampleResetContext } from '../../ui/primitives/index.ts';
 import { App } from './App.tsx';
 import { createPortalForPage } from './data.ts';
 
 const root = createRoot(document.getElementById('root')!);
 
 void createPortalForPage(window.location.search).then((portal) => {
+  const shared = portal.sample?.shared ? portal.sample : null;
+  // Shared sample (SCRUM-92): a reset in either tab starts both apps again.
+  shared?.subscribe?.((kind) => {
+    if (kind === 'reset') window.location.reload();
+  });
+  const reset = shared?.reset
+    ? () => {
+        void shared.reset!().then(() => window.location.reload());
+      }
+    : null;
   root.render(
     <StrictMode>
-      <App portal={portal} />
+      <SampleResetContext.Provider value={reset}>
+        <App portal={portal} />
+      </SampleResetContext.Provider>
     </StrictMode>,
   );
 });

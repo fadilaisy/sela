@@ -31,15 +31,24 @@ async function portalRequestId(params: URLSearchParams): Promise<string | null> 
   }
 }
 
+/**
+ * In sample mode the portal shares one sample with the provider app on the same
+ * origin (shared-sample.ts) and reads ?today= and ?reset=1; `today` defaults to
+ * VITE_SELA_SAMPLE_TODAY.
+ */
 export async function createPortalForPage(
   search: string,
   env = import.meta.env.VITE_SELA_DATA as string | undefined,
+  today = import.meta.env.VITE_SELA_SAMPLE_TODAY as string | undefined,
 ): Promise<ClientPortal> {
   const params = new URLSearchParams(search);
   if (chooseDataMode(env, isInsideForge()) === 'sample') {
-    const { createSampleClient } = await import('../../ui/data/sample-client.ts');
+    const [{ createSampleClient }, { pageSampleOptions }] = await Promise.all([
+      import('../../ui/data/sample-client.ts'),
+      import('../../ui/data/shared-sample.ts'),
+    ]);
     const s = params.get('scenario') as SampleScenario | null;
-    return createSampleClient({ scenario: s && CLIENT_SCENARIOS.includes(s) ? s : 'atlas' });
+    return createSampleClient(pageSampleOptions(params, s && CLIENT_SCENARIOS.includes(s) ? s : 'atlas', today));
   }
   return createBridgeClient({ requestId: await portalRequestId(params) });
 }
