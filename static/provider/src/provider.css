@@ -1,119 +1,5 @@
-/* Provider screen layout. Neutral chrome; stage colour only via --stage-* in the
-   stepper number, selected choices, focus ring and data marks. Works from 360px. */
-.sela-page {
-  min-height: 100vh;
-  padding: 32px clamp(16px, 3vw, 40px) 48px;
-}
-.sela-page__inner {
-  max-width: 1360px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.sela-header {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-bottom: 8px;
-}
-.sela-header__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-.sela-header__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 320px;
-  min-width: 0;
-}
-.sela-header__crumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sela-muted);
-}
-.sela-header__title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
-.sela-header__title h1 {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-}
-.sela-header__sub {
-  color: var(--sela-charcoal);
-}
-.sela-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@media (max-width: 600px) {
-  .sela-page {
-    padding-top: 20px;
-  }
-  .sela-header__title h1 {
-    font-size: 20px;
-    line-height: 28px;
-  }
-  .sela-header__actions,
-  .sela-header__actions .sela-btn {
-    width: 100%;
-  }
-}
-
-.sela-split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-start;
-}
-.sela-split__main {
-  flex: 999 1 560px;
-  min-width: 0;
-}
-.sela-split__side {
-  flex: 1 1 340px;
-  min-width: 0;
-}
-@media (max-width: 600px) {
-  .sela-split__main,
-  .sela-split__side {
-    flex-basis: 100%;
-  }
-}
-.sela-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.sela-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
+/* Provider-only screen styles. Page layout, cards in a split, choices, facts and
+   history lists live in static/ui/layout.css. */
 
 /* Rows (scope table, change lists) */
 .sela-rows {
@@ -202,12 +88,6 @@
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-}
-.sela-quote {
-  padding: 12px 16px;
-  border-radius: var(--sela-radius);
-  background: var(--sela-canvas);
-  color: var(--sela-charcoal);
 }
 .sela-track {
   list-style: none;
@@ -394,86 +274,6 @@
   flex: 0 1 auto;
 }
 
-/* Fact lists */
-.sela-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px 24px;
-}
-.sela-facts dt {
-  font-size: 12px;
-  color: var(--sela-muted);
-}
-.sela-facts dd {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Option compare: up to three side by side, stacked on phone */
-.sela-compare {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.sela-choice__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-}
-.sela-choice__name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  font-weight: 600;
-}
-.sela-choice__cost {
-  font-size: 15px;
-}
-.sela-choice__line {
-  font-size: 13px;
-  color: var(--sela-charcoal);
-}
-.sela-choice__table {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 13px;
-}
-.sela-choice__row {
-  display: grid;
-  grid-template-columns: 1fr 64px 88px;
-  gap: 8px;
-}
-.sela-choice__row > :not(:first-child) {
-  text-align: right;
-}
-.sela-choice__fit {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sela-charcoal);
-}
-.sela-choice--check {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  cursor: pointer;
-}
-.sela-choice--check:has(input:checked) {
-  background: var(--stage-tint);
-  border: 2px solid var(--stage-d2);
-  padding: 11px 15px;
-}
-.sela-choice--check input {
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--stage-d2);
-}
-
 /* Hours gauge */
 .sela-gauge {
   display: flex;
@@ -542,56 +342,6 @@
   color: var(--sela-warning);
 }
 
-/* History lists */
-.sela-history {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sela-history li {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-.sela-history__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.sela-history__label {
-  font-weight: 500;
-}
-
-/* P3 */
-.sela-form-steps {
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-form-steps > li {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 12px;
-}
-.sela-form-steps > li::before {
-  content: counter(step);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--sela-silver);
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  color: var(--sela-charcoal);
-}
 .sela-money-input {
   display: flex;
   align-items: center;
@@ -647,49 +397,11 @@
   flex-direction: column;
   gap: 8px;
 }
-.sela-chips {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.sela-chips li {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: var(--sela-radius-sm);
-  background: var(--sela-sunken);
-  color: var(--sela-charcoal);
-}
-
 /* P4 */
-.sela-check {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.sela-check .sela-dot {
-  margin-top: 6px;
-}
-.sela-check__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sela-check__title {
-  font-weight: 500;
-}
 .sela-changes {
   padding-left: 20px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-variant-numeric: tabular-nums;
-}
-.sela-progress {
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: var(--sela-charcoal);
 }
