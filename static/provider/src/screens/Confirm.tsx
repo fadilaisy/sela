@@ -7,7 +7,7 @@ import { findMaterialChanges, type ConsentView, type MaterialChange } from '../.
 import { checkPlan } from '../../../../src/solver/solver.ts';
 import { currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
 import { dateInZone, formatDateTime, formatWeekdayDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Notice } from '../../../ui/primitives/index.ts';
+import { Button, Card, Notice, Timeline, type TimelineItem } from '../../../ui/primitives/index.ts';
 import { useProviderApp } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { breadcrumb, ErrorNotice, requestedName } from './common.tsx';
@@ -121,18 +121,27 @@ function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption 
         <Card flush title="Changes Sela will make in Jira" meta={`Fix version · ${option.issueChanges.length} issues`} className="sela-split__main">
           <ChangeRows view={view} changes={option.issueChanges} />
         </Card>
+        {/* Mobbin: Deel request changes (numbered steps inside the card for the confirm inputs) */}
         <Card as="aside" title="Before you confirm" className="sela-split__side">
-          <Check ok={unchanged} title={unchanged ? 'Release unchanged since the offer' : 'Release changed since the offer'} detail={`Read ${formatDateTime(client.now(), tz)}`} />
-          <Check ok={valid} title={valid ? 'Offer still valid' : 'Offer expired'} detail={rev.validUntil ? `Until ${formatWeekdayDate(dateInZone(rev.validUntil, tz))}, end of day` : 'No expiry set'} />
-          {needsStaffing && (
-            <label className="sela-choice sela-choice--check">
-              <input type="checkbox" checked={staffed} onChange={(e) => setStaffed(e.target.checked)} />
-              <span className="sela-check__text">
-                <span className="sela-check__title">I have {listText(buy)} hours lined up</span>
-                <span className="sela-meta">{option.label} buys them. Sela can't check staffing for you.</span>
-              </span>
-            </label>
-          )}
+          <ol className="sela-form-steps">
+            <li>
+              <Check ok={unchanged} title={unchanged ? 'Release unchanged since the offer' : 'Release changed since the offer'} detail={`Read ${formatDateTime(client.now(), tz)}`} />
+            </li>
+            <li>
+              <Check ok={valid} title={valid ? 'Offer still valid' : 'Offer expired'} detail={rev.validUntil ? `Until ${formatWeekdayDate(dateInZone(rev.validUntil, tz))}, end of day` : 'No expiry set'} />
+            </li>
+            {needsStaffing && (
+              <li>
+                <label className="sela-choice sela-choice--check">
+                  <input type="checkbox" checked={staffed} onChange={(e) => setStaffed(e.target.checked)} />
+                  <span className="sela-check__text">
+                    <span className="sela-check__title">I have {listText(buy)} hours lined up</span>
+                    <span className="sela-meta">{option.label} buys them. Sela can't check staffing for you.</span>
+                  </span>
+                </label>
+              </li>
+            )}
+          </ol>
           <span className="sela-meta">If the release changes before you confirm, this offer goes stale and {name} is asked again.</span>
           <div className="sela-actions">
             <Button variant="primary" onClick={confirm} disabled={!canConfirm}>Confirm and apply</Button>
@@ -169,6 +178,7 @@ function Stale({ rev, option }: { rev: OfferRevision; option: OfferOption }) {
   const gap = gapNow(view, rev, option);
   const short = gap ? Object.entries(gap).filter(([, h]) => h > 0).map(([s, h]) => `${h} ${s}`) : [];
   const name = view.request.clientDisplayName;
+  const acceptedAt = view.consents.filter((c) => c.revisionId === rev.revisionId && c.action === 'accept').at(-1)?.at;
   return (
     <Page
       screen="confirm"
@@ -190,7 +200,15 @@ function Stale({ rev, option }: { rev: OfferRevision; option: OfferOption }) {
           </p>
         </Card>
         <Card as="aside" title="Before you confirm" className="sela-split__side">
-          <Check ok={false} title="Release changed since the offer" detail="Confirm is blocked" />
+          {/* Mobbin: Airbnb data request summary (vertical check timeline with timestamps) */}
+          <Timeline
+            label="Offer progress"
+            items={[
+              { key: 'accepted', title: `${name} accepted ${option.label}`, time: acceptedAt ? formatDateTime(acceptedAt, view.baseline.timeZone) : undefined, state: 'done' },
+              { key: 'jira', title: 'Release changed since the offer', detail: 'Confirm is blocked', state: 'blocked' },
+              { key: 'confirm', title: 'Search again and publish a new offer', state: 'todo' },
+            ]}
+          />
           <Notice>{name} sees this offer as out of date and can't accept it again. Her protected features carry over to the next search.</Notice>
           <div className="sela-actions">
             <Button
@@ -227,6 +245,33 @@ function Result() {
   const title = verified ? `${label} is applied and checked` : partial ? `${label} is partly applied` : `Applying ${label}`;
   const pill = verified ? 'sela-pill--success' : partial ? 'sela-pill--warning' : 'sela-pill--stage';
   const readAt = ex.observed.at(-1)?.readAt;
+  const confirmedAt = view.consents.filter((c) => c.revisionId === ex.revisionId && c.action === 'confirm').at(-1)?.at;
+  const firstWrite = ex.attempts[0]?.startedAt;
+  const saved = new Set(ex.attempts.flatMap((a) => a.results.filter((r) => r.outcome === 'saved' || r.outcome === 'skipped_verified').map((r) => r.issueKey))).size;
+  const applying = ex.state === 'Pending' || ex.state === 'Applying';
+  const steps: TimelineItem[] = [
+    { key: 'confirm', title: 'You confirmed', time: confirmedAt ? formatDateTime(confirmedAt, tz) : undefined, state: 'done' },
+    {
+      key: 'apply',
+      title: 'Applying changes in Jira',
+      time: firstWrite ? formatDateTime(firstWrite, tz) : undefined,
+      detail: `${saved} of ${total} saved`,
+      state: applying ? 'current' : partial && saved < total ? 'blocked' : 'done',
+    },
+    {
+      key: 'check',
+      title: 'Checking against Jira',
+      time: readAt ? formatDateTime(readAt, tz) : undefined,
+      detail: `${checked} of ${total} read back and match`,
+      state: verified || checked === total ? 'done' : applying ? 'todo' : partial ? 'blocked' : 'current',
+    },
+    {
+      key: 'verified',
+      title: 'Verified',
+      detail: verified ? `${view.baseline.sourceRelease.name} now includes ${requestedName(view)}` : 'Only once every change is read back',
+      state: verified ? 'done' : 'todo',
+    },
+  ];
   return (
     <Page
       screen="confirm"
@@ -267,6 +312,8 @@ function Result() {
                 ? 'Sela kept the changes that worked and will only retry the ones that are missing. It won\'t undo or repeat the others.'
                 : 'Sela saves each change, then reads it back from Jira. Nothing counts as done until it is read back.'}
           </p>
+          {/* Mobbin: Airbnb data request summary (received, preparing, ready as a vertical check timeline with timestamps) */}
+          <Timeline label="Apply progress" items={steps} />
           {!ex.staffingConfirmed && <Notice title="Staffing not confirmed">Bought hours are still outstanding, so this is not verified yet.</Notice>}
           <Notice>
             {verified ? `${name} sees "${requestedName(view)} is in the ${view.baseline.sourceRelease.name} launch".` : `${name} still sees "Updating your plan".`}
