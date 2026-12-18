@@ -2,7 +2,7 @@
 // truth; ProposedContract lists the operations the provider UI needs that the shared
 // contract does not have yet. They use the same naming and ApiResult envelope so they
 // can move into src/shared/api.ts unchanged (see the SCRUM-87 report).
-import type { ApiContract, ApiResult } from '../../../src/shared/api.ts';
+import type { ApiContract, ApiResult, ClientRequestView } from '../../../src/shared/api.ts';
 import type { DataMode, IsoDate, IsoDateTime, Money, OfferRevision } from '../../../src/shared/types.ts';
 
 export interface DraftOptionInput {
@@ -37,6 +37,13 @@ export interface ProposedContract {
     input: { requestId: string; revisionId: string; optionId: string };
     output: { staffingConfirmed: true };
   };
+  /**
+   * Extends the shared client.acceptOption / client.counter inputs with the revision
+   * version the client saw. The consent module already checks it (DecisionInput.version);
+   * src/shared/api.ts does not carry it yet. Optional so existing callers still fit.
+   */
+  'client.acceptOption': { role: 'client'; input: { version?: number }; output: ClientRequestView };
+  'client.counter': { role: 'client'; input: { version?: number }; output: ClientRequestView };
   /**
    * D5: after acceptance the client cannot withdraw; it asks for a human-reviewed
    * cancellation instead (consent requestCancellation). Needed because client.withdraw
@@ -97,8 +104,8 @@ export interface SampleControls {
 /**
  * Sample states. Provider: atlas, empty, denied, money-hidden, dates-hidden.
  * Client portal adds: waiting (no offer yet), two-options (Dec 19 offer with two
- * choices), expired (quote expiry passed), stale (Jira changes right after the
- * first read), accepted, confirmed (pending resolution) and verified.
+ * choices), expired (quote expiry passed), stale (Jira changes while the client
+ * decides, so the first accept or counter is refused), accepted, confirmed (pending resolution) and verified.
  */
 export type SampleScenario =
   | 'atlas'

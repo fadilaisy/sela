@@ -52,7 +52,7 @@ describe('sample adapter, client scenarios', () => {
     if (!r.ok) expect(r.error.code).toBe('STALE_REVISION');
   });
 
-  it('marks the offer stale right after the first read in the stale scenario', async () => {
+  it('marks the offer stale while the client decides in the stale scenario', async () => {
     const client = createSampleClient({ scenario: 'stale' });
     const first = await client.invoke('client.getRequest', { requestId: REQ });
     expect(first.ok && first.data.offer?.state).toBe('Published');

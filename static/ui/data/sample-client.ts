@@ -118,8 +118,13 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
   const executions = new Map<string, Execution>();
   const calls: UiOperationName[] = [];
   let writes = 0;
-  /** 'stale' scenario: Jira changes right after the client first reads the offer. */
-  let staleAfterRead = scenario === 'stale';
+  /** 'stale' scenario: Jira changes while the client is deciding, just before the first decision arrives. */
+  let staleBeforeDecision = scenario === 'stale';
+  const jiraChangesWhileDeciding = () => {
+    if (!staleBeforeDecision) return;
+    staleBeforeDecision = false;
+    sample.editEstimate('AT-201', 'backend', 30);
+  };
 
   const denied = <T>(): ApiResult<T> => fail('ACCESS_DENIED', 'You are not on the Atlas project team.');
   const known = (requestId: string) => scenario !== 'denied' && requestId === view.request.id;
@@ -329,26 +334,20 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       return ok(clone(execution));
     },
 
-    'client.getRequest': ({ requestId }) => {
-      if (!known(requestId)) return denied();
-      const result = ok(toClientView(view));
-      if (staleAfterRead) {
-        staleAfterRead = false;
-        // The change watcher sees an estimate edit while the client is still reading.
-        sample.editEstimate('AT-201', 'backend', 30);
-      }
-      return result;
-    },
+    'client.getRequest': ({ requestId }) => (known(requestId) ? ok(toClientView(view)) : denied()),
+
 
     'client.submitRequest': () => fail('VALIDATION', 'The provider sample has one request already; submit from the client portal.'),
 
     'client.acceptOption': (input) => {
       if (!known(input.requestId)) return denied();
+      jiraChangesWhileDeciding();
       return fromConsent(acceptOption(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), () => toClientView(view));
     },
 
     'client.counter': (input) => {
       if (!known(input.requestId)) return denied();
+      jiraChangesWhileDeciding();
       return fromConsent(counterOption(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), () => toClientView(view));
     },
 
