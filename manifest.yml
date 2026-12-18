@@ -1,11 +1,19 @@
 # Forge manifest skeleton. The app id is a placeholder until `forge register`.
 # Provider: Jira project page. Client: JSM portal request detail (PRD §06).
-# UI builds under static/*/build are owned by the frontend workstream.
+# UI builds under static/*/build are owned by the frontend workstream
+# (`npm run build:ui` before `forge deploy`).
+# SCRUM-91 adds the release import page (UI Kit) and keeps scopes read-only.
 modules:
   jira:projectPage:
     - key: sela-provider-page
       title: Sela
       resource: provider-ui
+      resolver:
+        function: resolver
+    - key: sela-release-import
+      title: Sela release import
+      resource: release-import
+      render: native
       resolver:
         function: resolver
   jiraServiceManagement:portalRequestDetail:
@@ -22,10 +30,12 @@ resources:
     path: static/provider/build
   - key: client-ui
     path: static/client/build
+  - key: release-import
+    path: src/frontend/release-import.jsx
 permissions:
   scopes:
+    # Read-only for SCRUM-91. SCRUM-93 (release edits) adds write:jira-work back.
     - read:jira-work
-    - write:jira-work
 app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
   runtime:
