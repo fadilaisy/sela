@@ -39,6 +39,7 @@ interface Prepared {
   scoped: boolean;
   scopeRequired: boolean;
   dates: (string | null)[];
+  recoverableByDay: Map<string, Hours>[];
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -70,6 +71,7 @@ function validate(input: SolverInput) {
     ids.add(it.id);
     assertHours(`${it.id}.remaining`, it.remaining);
     assertHours(`${it.id}.dailyProgress`, it.dailyProgress);
+    for (const day of it.schedule ?? []) assertHours(`${it.id}.schedule[${day.date}]`, day.hours);
     assertHours(`${it.id}.cancellationEffort`, it.cancellationEffort);
   }
   for (const [s, t] of Object.entries(input.purchase)) {
@@ -193,20 +195,29 @@ function prepare(input: SolverInput): Prepared {
 
   const noCalendar = !input.calendar?.length;
   const noProgress = eligible.filter((it) =>
-    skills.some((s) => (it.remaining[s] ?? 0) > 0 && it.dailyProgress?.[s] === undefined),
+    skills.some((s) => (it.remaining[s] ?? 0) > 0 && it.schedule === undefined && it.dailyProgress?.[s] === undefined),
   );
   if (noCalendar) unknowns.push({ kind: 'schedule' });
   for (const it of noProgress) unknowns.push({ kind: 'schedule', itemId: it.id });
   const datesHidden = noCalendar || noProgress.length > 0;
   const dates = datesHidden ? [null] : input.calendar!;
 
-  return { input, skills, candidates, excluded, unknowns, spare, moneyHidden, datesHidden, scoped, scopeRequired, dates };
-}
+  // A forecast for day D uses the start of that day: work planned on D is not yet consumed.
+  const workingDates = new Set(input.calendar ?? []);
+  const recoverableByDay = dates.map((date, dayIndex) => new Map(
+    eligible.map((it) => [it.id, Object.fromEntries(skills.map((skill) => {
+      const done = date === null ? 0 : it.schedule
+        ? it.schedule.reduce((total, entry) =>
+          entry.date < date && workingDates.has(entry.date) ? total + (entry.hours[skill] ?? 0) : total, 0)
+        : (it.dailyProgress?.[skill] ?? 0) * dayIndex;
+      const recoverable = Math.max(0, (it.remaining[skill] ?? 0) - done)
+        - (it.cancellationEffort?.[skill] ?? 0);
+      return [skill, recoverable];
+    }))]),
+  ));
 
-/** Net recoverable hours for one deferred item on a day (SRS 04 "Recoverable hours"). */
-function recoverable(it: WorkItem, s: Skill, dayIndex: number): number {
-  const done = (it.dailyProgress?.[s] ?? 0) * dayIndex;
-  return Math.max(0, (it.remaining[s] ?? 0) - done) - (it.cancellationEffort?.[s] ?? 0);
+  return { input, skills, candidates, excluded, unknowns, spare, moneyHidden, datesHidden, scoped,
+    scopeRequired, dates, recoverableByDay };
 }
 
 function costOf(p: Prepared, shortfall: Hours): number | null {
@@ -226,7 +237,7 @@ function evaluate(p: Prepared, deferred: WorkItem[], dayIndex: number, purchased
   const shortfall = zeros(p.skills);
   let surplus = 0;
   for (const s of p.skills) {
-    recovered[s] = sum(deferred.map((it) => recoverable(it, s, dayIndex)));
+    recovered[s] = sum(deferred.map((it) => p.recoverableByDay[dayIndex].get(it.id)![s]));
     available[s] = p.spare[s] + recovered[s] + (purchased?.[s] ?? 0);
     shortfall[s] = Math.max(0, need[s] - available[s]);
     surplus += Math.max(0, available[s] - need[s]);

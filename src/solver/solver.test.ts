@@ -2,8 +2,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkPlan, forecast, MAX_ELIGIBLE, solve } from './solver.ts';
-import { A6_DEFERRED, ATLAS_DATES, atlas } from './fixtures/atlas.ts';
+import { ATLAS_WORKING_DAYS as ATLAS_DATES, atlasProviderView, atlasRevision2Draft } from '../fixtures/atlas.ts';
+import { toSolverInput } from './from-plan.ts';
 import type { SolverInput, WorkItem } from './types.ts';
+
+// Atlas comes from the shared fixture (src/fixtures/atlas.ts), fresh per call.
+const atlas = (): SolverInput => {
+  const v = atlasProviderView();
+  return toSolverInput(v.capacityPlan!, v.baseline);
+};
+/** Issues the published Dec 18 offer (revision 1) moves to the later release (A6). */
+const A6_DEFERRED = (() => {
+  const v = atlasProviderView();
+  return v.revisions[0].options[0].issueChanges
+    .filter((c) => c.to.includes(v.baseline.laterRelease.id))
+    .map((c) => c.issueKey)
+    .sort();
+})();
 
 const item = (id: string, remaining: Record<string, number>, dailyProgress?: Record<string, number>, extra: Partial<WorkItem> = {}): WorkItem =>
   ({ id, name: id, remaining, dailyProgress: dailyProgress ?? Object.fromEntries(Object.keys(remaining).map((k) => [k, 0])), ...extra });
@@ -75,7 +90,16 @@ test('T2: daily progress x0.75 and x1.25 with fractional hours give last free da
   const scaled = (k: number) => {
     const input = atlas();
     for (const it of input.items) {
-      it.dailyProgress = { backend: it.dailyProgress!.backend! * k, frontend: it.dailyProgress!.frontend! * k };
+      // T2 changes Atlas's uniform work rate, then rebuilds the calendar.
+      // Scaling the already-truncated final row would leave work unscheduled.
+      const baseRate = it.schedule?.[0]?.hours ?? {};
+      it.schedule = ATLAS_DATES.map((date, dayIndex) => ({
+        date,
+        hours: Object.fromEntries(input.skills.map((skill) => {
+          const rate = (baseRate[skill] ?? 0) * k;
+          return [skill, Math.max(0, Math.min(rate, (it.remaining[skill] ?? 0) - rate * dayIndex))];
+        })),
+      }));
     }
     return input;
   };
@@ -114,7 +138,7 @@ test('T6: a missing rate hides money but keeps the date; a missing schedule then
 
 test('Missing per-item schedule also hides dates instead of assuming no progress', () => {
   const input = atlas();
-  delete input.items[0].dailyProgress;
+  delete input.items[0].schedule;
   const f = forecast(input);
   assert.equal(f.datesHidden, true);
   assert.equal(f.lastFreeDay, null);
@@ -339,4 +363,39 @@ test('N2: 12 eligible items, 20 runs, each under two seconds', () => {
     assert.equal(f.eligible.length, 12);
     assert.ok(ms < 2000, `run ${run} took ${ms.toFixed(0)}ms`);
   }
+});
+
+test('Shared fixture offers match the solver: Dec 18 revision 1 and Dec 19 draft revision 2', () => {
+  const opt1 = atlasProviderView().revisions[0].options[0];
+  const d18 = solve(atlas(), '2026-12-18').best!;
+  assert.deepEqual(d18.recovered, opt1.recoveredHours);
+  assert.deepEqual(d18.shortfall, opt1.remainingDeficit);
+  assert.equal(d18.addedCost! * 100, opt1.addedCost!.minor);
+
+  const opt2 = atlasRevision2Draft().options[0];
+  const d19 = solve(atlas(), '2026-12-19').best!;
+  assert.deepEqual(d19.deferred, opt2.issueChanges.filter((c) => c.to.length && c.from.length).map((c) => c.issueKey).sort());
+  assert.deepEqual(d19.recovered, opt2.recoveredHours);
+  assert.deepEqual(d19.shortfall, opt2.remainingDeficit);
+  assert.equal(d19.addedCost! * 100, opt2.addedCost!.minor);
+});
+
+
+test('F3: an uneven calendar counts work only after its scheduled day', () => {
+  const v = atlasProviderView();
+  const p = v.capacityPlan!;
+  p.workingDays = ['2026-12-15', '2026-12-16', '2026-12-17'];
+  p.providerLocks = [];
+  p.requested.hours = { backend: 6, frontend: 0 };
+  p.spareHours = { backend: 0, frontend: 0 };
+  p.issues = [{
+    issueKey: 'AT-201',
+    remainingHours: { backend: 6, frontend: 0 },
+    schedule: [{ date: '2026-12-16', hours: { backend: 6, frontend: 0 } }],
+    cancellationHours: { backend: 0, frontend: 0 },
+  }];
+  const result = forecast(toSolverInput(p, v.baseline), { budgetCap: 0 });
+  assert.equal(result.days[1].best?.addedCost, 0);
+  assert.equal(result.lastFreeDay, '2026-12-16');
+  assert.equal(result.nextIncrease?.date, '2026-12-17');
 });

@@ -14,11 +14,12 @@ ids below (F1-F14, N1-N4, SM01-SM03, CD01) refer to the PRD and SRS.
 | `src/shared/redact.ts` | `toClientView()`: builds the client payload by allowlist | yes |
 | `src/shared/sample-mode.ts` | `JiraWriter` port, sample writer over a local copy, live-writer guard | yes |
 | `src/fixtures/atlas.ts` | Atlas sample (USD): provider view, Dec 19 draft, consents, verified execution | yes |
+| `src/solver/` | Solver (SCRUM-83, SCRUM-84): `forecast`, `solve`, `checkPlan`; `toSolverInput()` maps a CapacityPlan to solver input | yes |
 | `src/fixtures/atlas-client.ts` | Redacted client fixture, equal to `toClientView(atlasProviderView())` | yes |
 | `src/index.ts`, `manifest.yml` | Forge skeleton: project page (provider), JSM portal request detail (client), one resolver | no |
 
-The solver (SCRUM-83, SCRUM-84), consent binding (SCRUM-88) and the Jira writer
-(SCRUM-93) build on these types and stay in plain TypeScript modules with tests.
+The solver (SCRUM-83, SCRUM-84) reads these types through `src/solver/from-plan.ts`. Consent binding (SCRUM-88) and the Jira writer
+(SCRUM-93) build on them and stay in plain TypeScript modules with tests.
 
 ## Rules the contract encodes
 

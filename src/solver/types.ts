@@ -1,11 +1,10 @@
-// Solver input and output types (SRS 04, PRD 03, CD01 "Capacity plan").
-// Defined locally so the solver stays independent of the Forge scaffold;
-// the shared API contract can re-export or replace these.
+// Solver input and output types (SRS 04, PRD 03). Domain records live in src/shared/types.ts;
+// src/solver/from-plan.ts maps a shared CapacityPlan to SolverInput.
+import type { Skill } from '../shared/types.ts';
+export type { Skill };
 
-/** A specialty such as "backend" or "frontend". Hours are never converted from story points. */
-export type Skill = string;
+/** Known hours by skill. The shared `SkillHours` allows null (unknown); the solver input omits unknown skills instead. */
 
-/** Hours by skill. */
 export type Hours = Record<Skill, number>;
 
 export interface WorkItem {
@@ -16,6 +15,8 @@ export interface WorkItem {
   remaining: Partial<Hours>;
   /** Planned hours completed per working day, by skill. Undefined means no schedule for this item. */
   dailyProgress?: Partial<Hours>;
+  /** Dated consumption from the confirmed working calendar. Unlisted dates have no planned work. */
+  schedule?: { date: string; hours: Partial<Hours> }[];
   /** Effort spent once if the item is deferred, by skill. Reduces recovered hours. */
   cancellationEffort?: Partial<Hours>;
   /** Issue keys this item needs (its prerequisites). */
