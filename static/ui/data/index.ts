@@ -3,20 +3,13 @@
 import { createBridgeClient } from './bridge-client.ts';
 import type { SampleScenario, SelaClient } from './contract.ts';
 import { createSampleClient } from './sample-client.ts';
+import { chooseDataMode, isInsideForge } from './mode.ts';
 
 export * from './contract.ts';
 export { createBridgeClient } from './bridge-client.ts';
+export { chooseDataMode, isInsideForge } from './mode.ts';
 export { createSampleClient, SAMPLE_CLIENT, SAMPLE_PROVIDER, SAMPLE_START } from './sample-client.ts';
 
-/** True inside a Forge Custom UI iframe, where the host injects the bridge. */
-export function isInsideForge(win: unknown = typeof window === 'undefined' ? undefined : window): boolean {
-  return !!(win && typeof win === 'object' && '__bridge' in win && (win as { __bridge?: unknown }).__bridge);
-}
-
-export function chooseDataMode(env: string | undefined, insideForge: boolean): 'sample' | 'live' {
-  if (env === 'sample' || !insideForge) return 'sample';
-  return 'live';
-}
 
 const SCENARIOS: SampleScenario[] = ['atlas', 'empty', 'denied', 'money-hidden', 'dates-hidden'];
 

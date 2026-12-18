@@ -21,6 +21,7 @@ import {
   counterOption,
   findMaterialChanges,
   invalidateForMaterialChange,
+  requestCancellation,
   withdrawRequest,
   type ConsentActor,
   type ConsentResult,
@@ -28,6 +29,7 @@ import {
 import { solve } from '../../../src/solver/solver.ts';
 import type { Plan } from '../../../src/solver/types.ts';
 import type {
+  SampleControls,
   SampleScenario,
   SelaClient,
   UiOperationInput,
@@ -87,6 +89,16 @@ function scenarioView(scenario: SampleScenario): ProviderRequestView {
   if (scenario === 'dates-hidden') {
     for (const p of plans) p.workingDays = null;
   }
+  if (scenario === 'waiting') {
+    // Request received, provider still estimating: no offer for the client yet.
+    view.request.state = 'Estimating';
+    view.request.currentRevisionId = null;
+    view.revisions = [];
+  }
+  if (scenario === 'expired') {
+    // The Dec 18 offer had an explicit expiry at the end of Dec 18; the sample clock is Dec 19.
+    view.revisions[0].validUntil = '2026-12-18T23:59:59-05:00';
+  }
   return view;
 }
 
@@ -104,6 +116,15 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
   };
   const staffed = new Set<string>();
   const executions = new Map<string, Execution>();
+  const calls: UiOperationName[] = [];
+  let writes = 0;
+  /** 'stale' scenario: Jira changes while the client is deciding, just before the first decision arrives. */
+  let staleBeforeDecision = scenario === 'stale';
+  const jiraChangesWhileDeciding = () => {
+    if (!staleBeforeDecision) return;
+    staleBeforeDecision = false;
+    sample.editEstimate('AT-201', 'backend', 30);
+  };
 
   const denied = <T>(): ApiResult<T> => fail('ACCESS_DENIED', 'You are not on the Atlas project team.');
   const known = (requestId: string) => scenario !== 'denied' && requestId === view.request.id;
@@ -279,6 +300,7 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       const results: Execution['attempts'][number]['results'] = [];
       for (const change of auth.data.issueChanges) {
         const r = await writer.applyIssueChange(change);
+        writes++;
         results.push({ issueKey: r.issueKey, outcome: r.outcome, message: r.message });
       }
       const readAt = tick();
@@ -314,15 +336,18 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
 
     'client.getRequest': ({ requestId }) => (known(requestId) ? ok(toClientView(view)) : denied()),
 
+
     'client.submitRequest': () => fail('VALIDATION', 'The provider sample has one request already; submit from the client portal.'),
 
     'client.acceptOption': (input) => {
       if (!known(input.requestId)) return denied();
+      jiraChangesWhileDeciding();
       return fromConsent(acceptOption(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), () => toClientView(view));
     },
 
     'client.counter': (input) => {
       if (!known(input.requestId)) return denied();
+      jiraChangesWhileDeciding();
       return fromConsent(counterOption(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), () => toClientView(view));
     },
 
@@ -330,38 +355,118 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       if (!known(input.requestId)) return denied();
       return fromConsent(withdrawRequest(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), () => toClientView(view));
     },
+
+    'client.requestCancellation': (input) => {
+      if (!known(input.requestId)) return denied();
+      return fromConsent(requestCancellation(view, { ...input, actor: SAMPLE_CLIENT, at: tick() }), (c) => ({
+        cancellationId: c.id,
+        status: c.status,
+      }));
+    },
   };
+
+  const sample: SampleControls = {
+    scenario,
+    get calls() {
+      return [...calls];
+    },
+    get writes() {
+      return writes;
+    },
+    editEstimate(issueKey, skill, hours) {
+      const effort = view.capacityPlan?.issues.find((i) => i.issueKey === issueKey);
+      if (!effort) return;
+      effort.remainingHours[skill] = hours;
+      const at = tick();
+      // What Sela's change watcher does on a material Jira edit (SRS A05, PRD A07).
+      const revision = currentRevision(view);
+      if (!revision || !['Published', 'Accepted', 'Confirmed'].includes(revision.state)) return;
+      const changes = findMaterialChanges(view, revision.revisionId, revision.options[0].optionId, null);
+      if (changes.length) {
+        invalidateForMaterialChange(view, {
+          requestId: view.request.id,
+          revisionId: revision.revisionId,
+          changes,
+          reason: `Estimate for ${issueKey} edited in Jira`,
+          at,
+        });
+      }
+    },
+    async actAsProvider(step) {
+      const revision = currentRevision(view);
+      const accept = revision && view.consents.find((c) => c.revisionId === revision.revisionId && c.action === 'accept');
+      if (!revision || !accept?.optionId) return fail('INVALID_TRANSITION', 'There is no accepted option to act on.');
+      const ids = { requestId: view.request.id, revisionId: revision.revisionId, optionId: accept.optionId };
+      if (step === 'confirm') {
+        return handlers['provider.confirmOption']({ ...ids, expectedRevisionState: 'Accepted' });
+      }
+      handlers['provider.confirmStaffing'](ids);
+      return handlers['provider.applyChangeSet']({ ...ids, operationId: `OP-SAMPLE-${revision.revisionId}-${accept.optionId}` });
+    },
+  };
+
+  /** Brings the sample to the scenario's starting state through the same operations a user would run. */
+  async function setUp(): Promise<void> {
+    if (scenario === 'two-options') publishTwoOptions();
+    if (scenario === 'accepted' || scenario === 'confirmed' || scenario === 'verified') {
+      const rev = view.revisions[0];
+      const r = acceptOption(view, {
+        requestId: view.request.id,
+        revisionId: rev.revisionId,
+        version: rev.version,
+        optionId: rev.options[0].optionId,
+        expectedRevisionState: 'Published',
+        actor: SAMPLE_CLIENT,
+        at: tick(),
+      });
+      if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
+    }
+    if (scenario === 'confirmed' || scenario === 'verified') {
+      const r = await sample.actAsProvider('confirm');
+      if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
+    }
+    if (scenario === 'verified') {
+      const r = await sample.actAsProvider('apply');
+      if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
+    }
+  }
+
+  /** Dec 19 offer with two choices, priced by the provider, answer by Dec 20. */
+  function publishTwoOptions(): void {
+    const locks = view.capacityPlan!.providerLocks;
+    const day = solve(solverInputFor(view, locks), '2026-12-19');
+    const plans = day.alternatives.slice(0, 2);
+    // Customer prices are the provider's decision (D4), not the internal cost.
+    const prices = [20000, 45000];
+    const draft = handlers['provider.saveDraft']({
+      requestId: view.request.id,
+      decisionDay: '2026-12-19',
+      providerLocks: [...locks],
+      validUntil: '2026-12-20T23:59:59-05:00',
+      options: plans.map((p, i) => ({
+        label: `Move ${p.deferred.length} features to ${view.baseline.laterRelease.name}`,
+        deferredIssueKeys: p.deferred,
+        customerPrice: { currency: view.capacityPlan!.currency, minor: prices[i] ?? 20000 },
+      })),
+    }) as ApiResult<OfferRevision>;
+    if (!draft.ok) throw new Error(`Sample set-up failed: ${draft.error.message}`);
+    const published = handlers['provider.publishRevision']({ requestId: view.request.id, revisionId: draft.data.revisionId }) as ApiResult<OfferRevision>;
+    if (!published.ok) throw new Error(`Sample set-up failed: ${published.error.message}`);
+  }
+
+  const ready = setUp();
 
   return {
     mode: 'sample',
     defaultRequestId: scenario === 'empty' ? null : view.request.id,
     now,
     async invoke<K extends UiOperationName>(op: K, input: UiOperationInput<K>) {
+      await ready;
+      calls.push(op);
       const handler = handlers[op] as Handler<K> | undefined;
       if (!handler) return fail<UiOperationOutput<K>>('VALIDATION', `Unknown operation ${String(op)}`);
       return handler(clone(input));
     },
-    sample: {
-      scenario,
-      editEstimate(issueKey, skill, hours) {
-        const effort = view.capacityPlan?.issues.find((i) => i.issueKey === issueKey);
-        if (!effort) return;
-        effort.remainingHours[skill] = hours;
-        const at = tick();
-        // What Sela's change watcher does on a material Jira edit (SRS A05, PRD A07).
-        const revision = currentRevision(view);
-        if (!revision || !['Published', 'Accepted', 'Confirmed'].includes(revision.state)) return;
-        const changes = findMaterialChanges(view, revision.revisionId, revision.options[0].optionId, null);
-        if (changes.length) {
-          invalidateForMaterialChange(view, {
-            requestId: view.request.id,
-            revisionId: revision.revisionId,
-            changes,
-            reason: `Estimate for ${issueKey} edited in Jira`,
-            at,
-          });
-        }
-      },
-    },
+    sample,
   };
 }

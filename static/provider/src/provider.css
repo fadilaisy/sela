@@ -1,119 +1,5 @@
-/* Provider screen layout. Neutral chrome; stage colour only via --stage-* in the
-   stepper number, selected choices, focus ring and data marks. Works from 360px. */
-.sela-page {
-  min-height: 100vh;
-  padding: 32px clamp(16px, 3vw, 40px) 48px;
-}
-.sela-page__inner {
-  max-width: 1360px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.sela-header {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-bottom: 8px;
-}
-.sela-header__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-.sela-header__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 320px;
-  min-width: 0;
-}
-.sela-header__crumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sela-muted);
-}
-.sela-header__title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
-.sela-header__title h1 {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-}
-.sela-header__sub {
-  color: var(--sela-charcoal);
-}
-.sela-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@media (max-width: 600px) {
-  .sela-page {
-    padding-top: 20px;
-  }
-  .sela-header__title h1 {
-    font-size: 20px;
-    line-height: 28px;
-  }
-  .sela-header__actions,
-  .sela-header__actions .sela-btn {
-    width: 100%;
-  }
-}
-
-.sela-split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-start;
-}
-.sela-split__main {
-  flex: 999 1 560px;
-  min-width: 0;
-}
-.sela-split__side {
-  flex: 1 1 340px;
-  min-width: 0;
-}
-@media (max-width: 600px) {
-  .sela-split__main,
-  .sela-split__side {
-    flex-basis: 100%;
-  }
-}
-.sela-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.sela-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
+/* Provider-only screen styles. Page layout, cards in a split, choices, facts and
+   history lists live in static/ui/layout.css. */
 
 /* Rows (scope table, change lists) */
 .sela-rows {
@@ -202,12 +88,6 @@
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-}
-.sela-quote {
-  padding: 12px 16px;
-  border-radius: var(--sela-radius);
-  background: var(--sela-canvas);
-  color: var(--sela-charcoal);
 }
 .sela-track {
   list-style: none;
@@ -394,86 +274,6 @@
   flex: 0 1 auto;
 }
 
-/* Fact lists */
-.sela-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px 24px;
-}
-.sela-facts dt {
-  font-size: 12px;
-  color: var(--sela-muted);
-}
-.sela-facts dd {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Option compare: up to three side by side, stacked on phone */
-.sela-compare {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.sela-choice__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-}
-.sela-choice__name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  font-weight: 600;
-}
-.sela-choice__cost {
-  font-size: 15px;
-}
-.sela-choice__line {
-  font-size: 13px;
-  color: var(--sela-charcoal);
-}
-.sela-choice__table {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 13px;
-}
-.sela-choice__row {
-  display: grid;
-  grid-template-columns: 1fr 64px 88px;
-  gap: 8px;
-}
-.sela-choice__row > :not(:first-child) {
-  text-align: right;
-}
-.sela-choice__fit {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sela-charcoal);
-}
-.sela-choice--check {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  cursor: pointer;
-}
-.sela-choice--check:has(input:checked) {
-  background: var(--stage-tint);
-  border: 2px solid var(--stage-d2);
-  padding: 11px 15px;
-}
-.sela-choice--check input {
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--stage-d2);
-}
-
 /* Hours gauge */
 .sela-gauge {
   display: flex;
@@ -493,8 +293,8 @@
 }
 .sela-gauge__track {
   position: relative;
-  height: 28px;
-  border-radius: var(--sela-radius);
+  height: 6px;
+  border-radius: 3px;
   background: var(--sela-sunken);
   display: flex;
 }
@@ -503,7 +303,7 @@
   flex: none;
 }
 .sela-gauge__seg:first-child {
-  border-radius: var(--sela-radius) 0 0 var(--sela-radius);
+  border-radius: 3px 0 0 3px;
 }
 .sela-gauge__seg + .sela-gauge__seg {
   box-shadow: inset 1px 0 0 var(--sela-surface);
@@ -522,8 +322,8 @@
 }
 .sela-gauge__need {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: -4px;
+  bottom: -4px;
   width: 2px;
   background: var(--sela-ink);
 }
@@ -542,56 +342,6 @@
   color: var(--sela-warning);
 }
 
-/* History lists */
-.sela-history {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sela-history li {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-.sela-history__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.sela-history__label {
-  font-weight: 500;
-}
-
-/* P3 */
-.sela-form-steps {
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.sela-form-steps > li {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 12px;
-}
-.sela-form-steps > li::before {
-  content: counter(step);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--sela-silver);
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  color: var(--sela-charcoal);
-}
 .sela-money-input {
   display: flex;
   align-items: center;
@@ -647,38 +397,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.sela-chips {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.sela-chips li {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: var(--sela-radius-sm);
-  background: var(--sela-sunken);
-  color: var(--sela-charcoal);
-}
-
 /* P4 */
-.sela-check {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.sela-check .sela-dot {
-  margin-top: 6px;
-}
-.sela-check__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sela-check__title {
-  font-weight: 500;
-}
 .sela-changes {
   padding-left: 20px;
   display: flex;
@@ -686,10 +405,407 @@
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
-.sela-progress {
-  padding-left: 20px;
+
+/* P1 to-do block (Mobbin: Contra review "Review Alex's project") */
+.sela-todo {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 20px 24px;
+  border: 1px solid var(--sela-hairline);
+  border-radius: var(--sela-radius-card);
+  box-shadow: inset 4px 0 0 var(--sela-ink);
+}
+.sela-todo.is-warning {
+  box-shadow: inset 4px 0 0 var(--sela-warning);
+}
+.sela-todo__title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sela-todo.is-warning .sela-todo__title {
+  color: var(--sela-warning);
+}
+.sela-todo__body {
   color: var(--sela-charcoal);
+  max-width: 70ch;
+}
+.sela-todo__action {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .sela-todo {
+    padding: 16px;
+  }
+  .sela-todo__action .sela-btn {
+    width: 100%;
+  }
+}
+
+/* P1 activity (Mobbin: Contra review activity list) */
+.sela-activity {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sela-activity li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.sela-activity li:last-child {
+  padding-bottom: 0;
+}
+.sela-activity li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 20px;
+  bottom: 0;
+  width: 2px;
+  background: var(--sela-hairline-strong);
+}
+.sela-activity__dot {
+  width: 10px;
+  height: 10px;
+  margin: 6px 0 0 7px;
+  border-radius: 50%;
+  background: var(--sela-charcoal);
+}
+.sela-activity__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+/* P1 property rows (Mobbin: GitLab issue sidebar) */
+.sela-props {
+  display: flex;
+  flex-direction: column;
+}
+.sela-prop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sela-hairline);
+}
+.sela-prop:first-child {
+  padding-top: 0;
+}
+.sela-prop:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.sela-prop dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sela-ink);
+}
+.sela-prop dd {
+  color: var(--sela-charcoal);
+}
+
+/* P2 option breakdown (Mobbin: Vercel usage breakdown table) */
+.sela-breakdown {
+  display: flex;
+  flex-direction: column;
+}
+.sela-breakdown__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.8fr) minmax(220px, 2.4fr) repeat(3, minmax(96px, 0.8fr));
+  gap: 6px 16px;
+  align-items: center;
+  padding: 12px 24px;
+  border: 0;
+  border-top: 1px solid rgba(26, 29, 41, 0.08);
+  background: var(--sela-surface);
+  color: var(--sela-ink);
+  text-align: left;
+  font: inherit;
+  width: 100%;
+}
+.sela-breakdown__row--head {
+  font-size: 12px;
+  color: var(--sela-muted);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sela-num-col {
+  text-align: right;
+  justify-self: end;
+}
+.sela-option-row {
+  cursor: pointer;
+  min-height: var(--sela-target);
+}
+.sela-option-row:hover {
+  background: var(--sela-canvas);
+}
+.sela-option-row[aria-pressed='true'] {
+  background: var(--stage-tint);
+  box-shadow: inset 3px 0 0 var(--stage-d2);
+}
+.sela-option-row__name {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.sela-option-row__moves {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--sela-charcoal);
+}
+.sela-option-row__fit {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--sela-muted);
+}
+.sela-dot--hollow {
+  background: var(--sela-surface);
+  border: 1.5px solid var(--sela-slate);
+}
+@media (max-width: 760px) {
+  .sela-breakdown__row {
+    grid-template-columns: 1fr 1fr 1fr;
+    padding: 12px 16px;
+  }
+  .sela-breakdown__row--head {
+    display: none;
+  }
+  .sela-option-row__name {
+    grid-column: 1 / 3;
+  }
+  .sela-option-row__moves {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sela-option-row > .sela-num-col:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sela-option-row > .sela-num-col:nth-child(3),
+  .sela-option-row > .sela-num-col:nth-child(4) {
+    grid-row: 3;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+/* P2 scope table header and groups (Mobbin: Vercel usage group rows) */
+.sela-row--head {
+  font-size: 12px;
+  color: var(--sela-muted);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sela-row--group {
+  background: var(--sela-canvas);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sela-charcoal);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sela-row__name--dot {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+.sela-row__name--dot > :not(.sela-dot) {
+  grid-column: 2;
+}
+.sela-row__hours {
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .sela-row--head {
+    display: none;
+  }
+}
+
+/* P2 hours check ledger (Mobbin: Mercury ledger rows) */
+.sela-gauge__figures {
+  display: inline-flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.sela-gauge__pct {
+  min-width: 40px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--sela-muted);
+}
+
+/* P2 change bar (Mobbin: Origin "Save or discard 1 change") */
+.sela-changebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border: 1px solid var(--sela-hairline-strong);
+  border-radius: var(--sela-radius-card);
+  background: var(--sela-surface);
+  box-shadow: 0 -4px 16px rgba(26, 29, 41, 0.06);
+}
+.sela-changebar__count {
+  font-weight: 500;
+}
+.sela-changebar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .sela-changebar {
+    padding: 8px;
+  }
+  .sela-changebar__count {
+    font-size: 13px;
+  }
+  .sela-changebar__actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .sela-changebar__actions .sela-btn--primary {
+    flex: 1;
+  }
+}
+
+/* P3 framed client preview (Mobbin: PayPal preview as customer, HubSpot quote review) */
+.sela-frame {
+  margin: 0;
+  border: 1px solid var(--sela-hairline-strong);
+  border-radius: var(--sela-radius-card);
+  background: var(--sela-canvas);
+  overflow: hidden;
+}
+.sela-frame__bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sela-hairline);
+  background: var(--sela-sunken);
+}
+.sela-frame__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.sela-frame__dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sela-silver);
+}
+.sela-frame__url {
+  font-size: 12px;
+  color: var(--sela-muted);
+}
+.sela-frame__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.sela-frame__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sela-frame__title .sela-pill {
+  background: var(--sela-request-tint);
+  color: var(--sela-request-d2);
+}
+.sela-choice--static {
+  cursor: default;
+  max-width: 420px;
+}
+.sela-choice--static:hover {
+  background: var(--sela-surface);
+}
+.sela-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sela-hairline);
+}
+.sela-total__label {
+  font-size: 13px;
+  color: var(--sela-muted);
+}
+.sela-total__amount {
+  font-family: var(--sela-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 500;
+}
+.sela-quote-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sela-quote-dates > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.sela-quote-dates dt {
+  color: var(--sela-muted);
+}
+.sela-quote-dates dd {
+  font-weight: 500;
+  text-align: right;
+}
+.sela-quote-dates > div:first-child {
+  padding: 8px 12px;
+  border-radius: var(--sela-radius);
+  background: var(--sela-canvas);
+}
+.sela-actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* Figure labels: read by screen readers on desktop (the column header shows them), visible on phone */
+.sela-mobile-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .sela-mobile-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    font-family: var(--sela-font);
+    font-size: 12px;
+    color: var(--sela-muted);
+  }
 }

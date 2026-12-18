@@ -1,8 +1,12 @@
 // P3: set the client's price and publish (with a preview of what the client sees),
 // the waiting state after publishing, and the counter state (PCounter).
 import { useId, useState } from 'react';
-import type { OfferRevision } from '../../../../src/shared/types.ts';
-import { clientLockedIssues, currentRevision, deferredIssues, issueName, latestCounter, moneyFromMajor } from '../../../ui/data/model.ts';
+import type { ClientRequestView, ProviderRequestView } from '../../../../src/shared/api.ts';
+import { toClientView } from '../../../../src/shared/redact.ts';
+import type { IsoDateTime, OfferOption, OfferRevision } from '../../../../src/shared/types.ts';
+import { clientLockedIssues, currentRevision, deferredIssues, deliverableForIssue, issueName, latestCounter, moneyFromMajor } from '../../../ui/data/model.ts';
+import { OptionPlan, optionTags } from '../../../client/src/screens/OptionPlan.tsx';
+import { headline as clientHeadline } from '../../../client/src/text.ts';
 import { endOfDayIn, formatDateTime, formatMoney, formatShortDate, formatWeekdayDate, listText } from '../../../ui/format.ts';
 import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
 import { useProviderApp, type PendingOffer } from '../App.tsx';
@@ -17,50 +21,93 @@ export function parsePrice(text: string): number | null {
   return Math.round(Number(clean) * 100);
 }
 
-function ClientPreview({ pending, priceMinor }: { pending: PendingOffer; priceMinor: number | null }) {
-  const { view, validUntil } = useProviderApp();
+/** The client view of this offer as if it were published now, built by the real redaction (toClientView). */
+export function previewClientView(view: ProviderRequestView, pending: PendingOffer, priceMinor: number | null, validUntil: IsoDateTime | null, now: IsoDateTime): ClientRequestView {
   const plan = view.capacityPlan!;
-  const currency = plan.currency;
-  const moved = pending.plan.deferred.map((k) => issueName(view, k));
-  const stays = plan.issues.map((i) => i.issueKey).filter((k) => !pending.plan.deferred.includes(k)).map((k) => issueName(view, k));
-  const groups = [
-    { label: 'Added to launch', items: [requestedName(view)], dot: 'sela-dot--stage' },
-    { label: `Moves to ${view.baseline.laterRelease.name}`, items: moved, dot: 'sela-dot--warning' },
-    { label: 'Stays in launch', items: stays, dot: '' },
-  ].filter((g) => g.items.length);
+  const requested = deliverableForIssue(view, plan.requested.issueKey)?.id;
+  const option: OfferOption = {
+    optionId: 'preview',
+    label: pending.label,
+    addedDeliverableIds: requested ? [requested] : [],
+    deferredDeliverableIds: pending.plan.deferred.map((k) => deliverableForIssue(view, k)?.id).filter((x): x is string => !!x),
+    issueChanges: [],
+    recoveredHours: {},
+    spareHoursUsed: {},
+    remainingDeficit: {},
+    addedCost: null,
+    capacityOnly: false,
+    scoped: false,
+    customerPrice: priceMinor === null ? null : { currency: plan.currency, minor: priceMinor },
+    deliveryDate: view.baseline.targetDate,
+    assumptions: [],
+    exceptions: [],
+  };
+  const rev: OfferRevision = {
+    revisionId: 'preview',
+    requestId: view.request.id,
+    version: Math.max(0, ...view.revisions.map((r) => r.version)) + 1,
+    state: 'Published',
+    baselineId: view.baseline.id,
+    baselineVersion: view.baseline.version,
+    capacityPlanId: plan.id,
+    decisionDay: pending.decisionDay ?? plan.asOf,
+    modelInputs: plan,
+    currency: plan.currency,
+    options: [option],
+    validUntil,
+    createdAt: now,
+    publishedAt: now,
+    supersededBy: null,
+    internalNotes: [],
+  };
+  return toClientView({
+    ...view,
+    request: { ...view.request, state: 'Negotiating', currentRevisionId: rev.revisionId },
+    revisions: [...view.revisions, rev],
+  });
+}
+
+// Mobbin: PayPal preview as customer (framed preview of exactly what the customer sees)
+function ClientFrame({ cv }: { cv: ClientRequestView }) {
+  const offer = cv.offer;
+  const option = offer?.options[0];
+  const protectedIds = new Set(cv.clientLocks.map((l) => l.deliverableId));
   return (
-    <Card title={`What ${view.request.clientDisplayName} will see in the portal`} className="sela-split__side">
-      <div className="sela-preview">
-        <div className="sela-preview__price">
-          <span className="sela-meta">New offer for {requestedName(view)}</span>
-          <span className="sela-preview__amount">{priceMinor === null ? 'Price not set' : formatMoney({ currency, minor: priceMinor })}</span>
-          <span className="sela-meta">added to your fixed price</span>
+    <figure className="sela-frame" aria-label={`Preview of ${cv.clientDisplayName}'s portal`}>
+      <div className="sela-frame__bar" aria-hidden="true">
+        <span className="sela-frame__dots"><span /><span /><span /></span>
+        <span className="sela-frame__url">Help center / My requests</span>
+      </div>
+      <div className="sela-frame__body">
+        <div className="sela-frame__title">
+          <span>{clientHeadline(cv)}</span>
+          <span className="sela-pill sela-pill--stage">{offer ? 'Offer waiting for you' : 'With your provider'}</span>
         </div>
-        <dl className="sela-facts">
-          <div><dt>Delivered</dt><dd>{formatShortDate(view.baseline.targetDate)}</dd></div>
-          <div><dt>Answer by</dt><dd>{validUntil ? formatShortDate(validUntil) : 'Not set'}</dd></div>
-        </dl>
-        <ul className="sela-groups">
-          {groups.map((g) => (
-            <li key={g.label}>
-              <span className="sela-groups__label"><span className={`sela-dot ${g.dot}`} aria-hidden="true" />{g.label}</span>
-              <span>{listText(g.items)}</span>
-            </li>
-          ))}
-        </ul>
+        {offer && option ? (
+          <div className="sela-choice sela-choice--static">
+            <OptionPlan view={cv} offer={offer} option={option} protectedIds={protectedIds} tags={optionTags(cv, offer, option, protectedIds)} />
+          </div>
+        ) : (
+          <p className="sela-muted">{cv.clientDisplayName} sees no offer until it has a price.</p>
+        )}
       </div>
-      <div className="sela-kept">
-        <span className="sela-groups__label">Kept from {view.request.clientDisplayName}</span>
-        <ul className="sela-chips">
-          {['Hours and schedules', 'Rates and internal cost', 'Jira issue keys', 'Internal notes'].map((h) => <li key={h}>{h}</li>)}
-        </ul>
-      </div>
-    </Card>
+    </figure>
+  );
+}
+
+function KeptFromClient({ name }: { name: string }) {
+  return (
+    <div className="sela-kept">
+      <span className="sela-groups__label">Kept from {name}</span>
+      <ul className="sela-chips">
+        {['Hours and schedules', 'Rates and internal cost', 'Jira issue keys', 'Internal notes'].map((h) => <li key={h}>{h}</li>)}
+      </ul>
+    </div>
   );
 }
 
 function PublishForm({ pending }: { pending: PendingOffer }) {
-  const { view, today, sample, navigate, validUntil, setValidUntil, call, reload, setPending, busy, actionError, clearError } = useProviderApp();
+  const { view, today, sample, navigate, validUntil, setValidUntil, call, reload, setPending, busy, actionError, clearError, client: sela } = useProviderApp();
   const plan = view.capacityPlan!;
   const currency = plan.currency;
   const cost = moneyFromMajor(pending.plan.addedCost, currency);
@@ -72,6 +119,8 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
   const replaces = open && ['Published', 'Countered', 'Stale', 'Expired'].includes(open.state) ? open : null;
   const bought = plan.skills.filter((s) => pending.plan.shortfall[s] > 0).map((s) => `${pending.plan.shortfall[s]} ${s}`);
   const client = view.request.clientDisplayName;
+  const validIso = validUntil ? endOfDayIn(validUntil, view.baseline.timeZone) : null;
+  const cv = previewClientView(view, pending, priceMinor, validIso, sela.now());
 
   const publish = async () => {
     if (priceMinor === null || expiryProblem) return;
@@ -79,7 +128,7 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
       requestId: view.request.id,
       decisionDay: pending.decisionDay ?? plan.asOf,
       providerLocks: pending.inputs.locks,
-      validUntil: validUntil ? endOfDayIn(validUntil, view.baseline.timeZone) : null,
+      validUntil: validIso,
       options: [{ label: pending.label, deferredIssueKeys: pending.plan.deferred, customerPrice: { currency, minor: priceMinor } }],
     });
     if (!draft) return;
@@ -104,7 +153,14 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
       <div className="sela-split">
-        <Card title="Set the offer" className="sela-split__main">
+        <div className="sela-split__main sela-stack">
+          {/* Mobbin: PayPal preview as customer ("Here's what your customer will see" neutral banner) */}
+          <Notice>Here's what {client} will see in the portal. Hours, rates, internal cost, Jira issue keys and notes stay with you.</Notice>
+          <ClientFrame cv={cv} />
+          <KeptFromClient name={client} />
+        </div>
+        {/* Mobbin: PayPal preview as customer (total and action in a side card); HubSpot quote review ("Quote expires" kept separate) */}
+        <Card as="aside" title="Set the offer" className="sela-split__side">
           <ol className="sela-form-steps">
             <li>
               <div className="sela-field">
@@ -135,27 +191,30 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
               <ExpiryField value={validUntil} onChange={setValidUntil} min={today} max={view.baseline.targetDate} />
             </li>
           </ol>
-          <dl className="sela-facts">
+          <div className="sela-total">
+            <span className="sela-total__label">{client} pays on top of the fixed price</span>
+            <span className="sela-total__amount">{priceMinor === null ? 'Price not set' : formatMoney({ currency, minor: priceMinor })}</span>
+          </div>
+          <dl className="sela-quote-dates">
+            <div><dt>Quote expires</dt><dd>{validUntil ? `${formatWeekdayDate(validUntil)}, end of day` : 'Not set'}</dd></div>
             <div><dt>Delivery date</dt><dd>{formatWeekdayDate(view.baseline.targetDate)}</dd></div>
             <div><dt>Forecast from</dt><dd>{pending.decisionDay ? formatWeekdayDate(pending.decisionDay) : 'Today'}</dd></div>
-            <div><dt>Offer valid until</dt><dd>{validUntil ? `${formatWeekdayDate(validUntil)}, end of day` : 'Not set'}</dd></div>
           </dl>
           {replaces && (
             <Notice>
               Publishing withdraws the {formatShortDate(replaces.decisionDay)} offer. {client} sees it as replaced by this one.
             </Notice>
           )}
-          <div className="sela-actions">
-            <Button onClick={() => navigate('whatif')}>Back to what-if</Button>
+          <div className="sela-actions sela-actions--stack">
             <Button variant="primary" onClick={publish} disabled={priceMinor === null || !!expiryProblem || busy}>
               Publish to {client}
             </Button>
+            <Button variant="quiet" onClick={() => navigate('whatif')}>Back to what-if</Button>
             {(priceMinor === null || expiryProblem) && (
               <span className="sela-meta">{priceMinor === null ? 'Set a price to publish' : 'Fix the expiry to publish'}</span>
             )}
           </div>
         </Card>
-        <ClientPreview pending={pending} priceMinor={priceMinor} />
       </div>
     </Page>
   );
@@ -232,7 +291,8 @@ function Waiting({ revision }: { revision: OfferRevision }) {
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
       <div className="sela-split">
-        <Card title="What you offered" className="sela-split__main">
+        <div className="sela-split__main sela-stack">
+        <Card title="What you offered">
           <dl className="sela-facts">
             <div><dt>{name}'s price</dt><dd><Money value={option.customerPrice} hiddenLabel="Not set" hiddenReason="No customer price" /></dd></div>
             <div><dt>Delivery date</dt><dd>{formatWeekdayDate(option.deliveryDate)}</dd></div>
@@ -249,6 +309,9 @@ function Waiting({ revision }: { revision: OfferRevision }) {
             <Button onClick={() => navigate('whatif')}>Search again</Button>
           </div>
         </Card>
+        <Notice>This is what {name} sees in the portal now.</Notice>
+        <ClientFrame cv={toClientView(view)} />
+        </div>
         {client.sample ? (
           <Card as="aside" title={`Answer as ${name}`} meta="Sample only" className="sela-split__side">
             <p className="sela-muted">In a real project {name} answers in the portal. Here you can play her part.</p>

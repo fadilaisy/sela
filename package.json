@@ -13,8 +13,9 @@
     "typecheck:ui": "tsc --noEmit -p static/tsconfig.json",
     "test:ui": "vitest run --config static/vitest.config.ts",
     "check:ui": "npm run typecheck:ui && npm run test:ui",
-    "build:ui": "vite build --config static/provider/vite.config.ts",
+    "build:ui": "vite build --config static/provider/vite.config.ts && vite build --config static/client/vite.config.ts",
     "dev:provider": "vite --config static/provider/vite.config.ts",
+    "dev:client": "vite --config static/client/vite.config.ts",
     "check": "npm run typecheck && npm test && npm run check:ui"
   },
   "devDependencies": {

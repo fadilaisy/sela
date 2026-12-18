@@ -532,3 +532,166 @@ button.sela-stepper__item:hover {
   line-height: 16px;
   color: var(--sela-danger);
 }
+
+/* Card heading controls (Mobbin: Vercel usage, segmented Daily/Weekly/Monthly in the card header) */
+.sela-card__controls {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  max-width: 100%;
+}
+.sela-card__controls .sela-seg {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .sela-card__controls {
+    margin-left: 0;
+    width: 100%;
+  }
+  .sela-card__controls .sela-seg {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+/* Select bar at the bottom of an option card (Mobbin: Klaviyo compare plans "Select Plan") */
+.sela-choice__select {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--sela-target);
+  border-radius: var(--sela-radius);
+  background: var(--sela-ink);
+  color: var(--sela-surface);
+  font-weight: 600;
+}
+.sela-choice[aria-checked='true'] .sela-choice__select {
+  background: var(--sela-surface);
+  color: var(--stage-d2);
+  box-shadow: inset 0 0 0 1px var(--stage-d2);
+}
+
+/* Vertical timeline (Mobbin: Airbnb request summary, Hers status timeline, Upwork milestones) */
+.sela-timeline {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sela-timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.sela-timeline__item:last-child {
+  padding-bottom: 0;
+}
+.sela-timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 26px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--sela-hairline-strong);
+}
+.sela-timeline__item.is-done:not(:last-child)::before {
+  background: var(--sela-charcoal);
+}
+.sela-timeline__item.is-current:not(:last-child)::before,
+.sela-timeline__item.is-todo:not(:last-child)::before {
+  background: repeating-linear-gradient(to bottom, var(--sela-silver) 0 3px, transparent 3px 7px);
+}
+.sela-timeline__marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--sela-silver);
+  background: var(--sela-surface);
+  color: var(--sela-muted);
+}
+.sela-timeline__item.is-done .sela-timeline__marker {
+  border-color: var(--sela-charcoal);
+  color: var(--sela-charcoal);
+}
+.sela-timeline__item.is-current .sela-timeline__marker {
+  border-color: var(--stage-d1);
+  color: var(--stage-d2);
+}
+.sela-timeline--check .sela-timeline__item.is-current .sela-timeline__marker::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--stage-d1);
+}
+.sela-timeline__item.is-blocked .sela-timeline__marker {
+  border-color: var(--sela-warning);
+  color: var(--sela-warning);
+}
+.sela-timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.sela-timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.sela-timeline__title {
+  font-weight: 500;
+  color: var(--sela-ink);
+}
+.sela-timeline__item.is-todo .sela-timeline__title {
+  color: var(--sela-muted);
+  font-weight: 400;
+}
+.sela-timeline__chip {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--sela-radius-sm);
+  background: var(--stage-tint);
+  color: var(--stage-d2);
+}
+.sela-timeline__time {
+  font-size: 12px;
+  color: var(--sela-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sela-timeline__detail {
+  font-size: 13px;
+  color: var(--sela-charcoal);
+}
+.sela-timeline__item.is-todo .sela-timeline__detail {
+  color: var(--sela-muted);
+}
+
+/* Notice with an action: the action drops under the text on phone */
+@media (max-width: 600px) {
+  .sela-notice {
+    flex-wrap: wrap;
+  }
+  .sela-notice__body {
+    flex: 1 1 200px;
+  }
+}

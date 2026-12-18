@@ -143,9 +143,16 @@ describe('provider flow P1 to P4', () => {
     await screen.findByRole('heading', { level: 1, name: 'Publish Option A to Maya' });
     const price = screen.getByLabelText("Maya's price") as HTMLInputElement;
     expect(price.value).toBe('200');
+    // The preview is the client view (toClientView): price and expiry, nothing internal.
+    const preview = () => screen.getByRole('figure', { name: "Preview of Maya's portal" });
+    expect(preview().textContent).toContain('$200');
+    expect(preview().textContent).toContain('Answer by Dec 20');
+    expect(preview().textContent).not.toMatch(/\bAT-\d+\b|\bbackend\b|\bfrontend\b|\d\s?h\b|internal|\brate\b/i);
     await user.clear(price);
+    expect(preview().textContent).toContain('Maya sees no offer until it has a price');
     expect((screen.getByRole('button', { name: 'Publish to Maya' }) as HTMLButtonElement).disabled).toBe(true);
     await user.type(price, '250');
+    expect(preview().textContent).toContain('$250');
     await user.click(screen.getByRole('button', { name: 'Publish to Maya' }));
 
     await screen.findByRole('heading', { level: 1, name: 'Offer sent to Maya' });

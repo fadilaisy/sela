@@ -2,7 +2,7 @@
 // truth; ProposedContract lists the operations the provider UI needs that the shared
 // contract does not have yet. They use the same naming and ApiResult envelope so they
 // can move into src/shared/api.ts unchanged (see the SCRUM-87 report).
-import type { ApiContract, ApiResult } from '../../../src/shared/api.ts';
+import type { ApiContract, ApiResult, ClientRequestView } from '../../../src/shared/api.ts';
 import type { DataMode, IsoDate, IsoDateTime, Money, OfferRevision } from '../../../src/shared/types.ts';
 
 export interface DraftOptionInput {
@@ -37,12 +37,45 @@ export interface ProposedContract {
     input: { requestId: string; revisionId: string; optionId: string };
     output: { staffingConfirmed: true };
   };
+  /**
+   * Extends the shared client.acceptOption / client.counter inputs with the revision
+   * version the client saw. The consent module already checks it (DecisionInput.version);
+   * src/shared/api.ts does not carry it yet. Optional so existing callers still fit.
+   */
+  'client.acceptOption': { role: 'client'; input: { version?: number }; output: ClientRequestView };
+  'client.counter': { role: 'client'; input: { version?: number }; output: ClientRequestView };
+  /**
+   * D5: after acceptance the client cannot withdraw; it asks for a human-reviewed
+   * cancellation instead (consent requestCancellation). Needed because client.withdraw
+   * returns CANCELLATION_REQUIRED after acceptance and the shared contract has no
+   * operation for the follow-up (see the SCRUM-85 report).
+   */
+  'client.requestCancellation': {
+    role: 'client';
+    input: { requestId: string; revisionId: string; optionId: string; reason: string };
+    output: { cancellationId: string; status: 'PendingReview' };
+  };
 }
 
 export type UiContract = ApiContract & ProposedContract;
 export type UiOperationName = keyof UiContract;
 export type UiOperationInput<K extends UiOperationName> = UiContract[K]['input'];
 export type UiOperationOutput<K extends UiOperationName> = UiContract[K]['output'];
+
+/** Operations the client portal may call. The server checks the role again (N1). */
+export type ClientOperationName = Extract<UiOperationName, `client.${string}`>;
+
+/**
+ * The client portal's view of SelaClient: client.* operations only, so client
+ * screens cannot reach provider views even by mistake. Any SelaClient fits.
+ */
+export interface ClientPortal {
+  readonly mode: DataMode;
+  readonly defaultRequestId: string | null;
+  now(): IsoDateTime;
+  invoke<K extends ClientOperationName>(op: K, input: UiOperationInput<K>): Promise<ApiResult<UiOperationOutput<K>>>;
+  readonly sample?: SampleControls;
+}
 
 /** Typed access to the Sela resolver, or to the in-memory sample. */
 export interface SelaClient {
@@ -60,6 +93,30 @@ export interface SampleControls {
   readonly scenario: SampleScenario;
   /** Simulate an estimate edit in Jira, the way Sela's change watcher would see it. */
   editEstimate(issueKey: string, skill: string, hours: number): void;
+  /** Every operation invoked on this client, in order (tests check no Jira write follows a client decision). */
+  readonly calls: readonly UiOperationName[];
+  /** Number of edits the sample Jira writer has applied. */
+  readonly writes: number;
+  /** Stand-in for the provider in the client sample: confirm the accepted option, or apply and check it. */
+  actAsProvider(step: 'confirm' | 'apply'): Promise<ApiResult<unknown>>;
 }
 
-export type SampleScenario = 'atlas' | 'empty' | 'denied' | 'money-hidden' | 'dates-hidden';
+/**
+ * Sample states. Provider: atlas, empty, denied, money-hidden, dates-hidden.
+ * Client portal adds: waiting (no offer yet), two-options (Dec 19 offer with two
+ * choices), expired (quote expiry passed), stale (Jira changes while the client
+ * decides, so the first accept or counter is refused), accepted, confirmed (pending resolution) and verified.
+ */
+export type SampleScenario =
+  | 'atlas'
+  | 'empty'
+  | 'denied'
+  | 'money-hidden'
+  | 'dates-hidden'
+  | 'waiting'
+  | 'two-options'
+  | 'expired'
+  | 'stale'
+  | 'accepted'
+  | 'confirmed'
+  | 'verified';

@@ -1,7 +1,7 @@
 // Page chrome shared by every provider screen: neutral header (breadcrumb, ink
 // title, status), the sample badge and the numbered stage stepper (PILOT).
 import type { ReactNode } from 'react';
-import { Stepper, type Step } from '../../ui/primitives/index.ts';
+import { PageFrame, type Step } from '../../ui/primitives/index.ts';
 
 export type Screen = 'overview' | 'whatif' | 'offer' | 'confirm';
 export type Stage = 'request' | 'whatif' | 'offer' | 'confirm';
@@ -44,34 +44,18 @@ export function Page({ screen, breadcrumb, title, status, sub, actions, sample, 
     onSelect: onNavigate && i !== current ? () => onNavigate(s.screen) : undefined,
   }));
   return (
-    <div className="sela-page" data-stage={STAGE_OF[screen]}>
-      <div className="sela-page__inner">
-        <header className="sela-header">
-          <div className="sela-header__row">
-            <div className="sela-header__text">
-              <div className="sela-header__crumb">
-                <span>{breadcrumb}</span>
-                {sample && (
-                  <span className="sela-badge" title="Fictional Atlas data. Nothing here reads or writes Jira.">
-                    <span className="sela-dot" aria-hidden="true" />
-                    Sample data
-                  </span>
-                )}
-              </div>
-              <div className="sela-header__title">
-                <h1>{title}</h1>
-                {status}
-              </div>
-              {sub && <div className="sela-header__sub">{sub}</div>}
-            </div>
-            {actions && <div className="sela-header__actions">{actions}</div>}
-          </div>
-          {showStepper && <Stepper steps={steps} />}
-        </header>
-        <main className="sela-main" aria-busy={busy || undefined}>
-          {children}
-        </main>
-      </div>
-    </div>
+    <PageFrame
+      stage={STAGE_OF[screen]}
+      breadcrumb={breadcrumb}
+      title={title}
+      status={status}
+      sub={sub}
+      actions={actions}
+      sample={sample}
+      steps={showStepper ? steps : undefined}
+      busy={busy}
+    >
+      {children}
+    </PageFrame>
   );
 }
