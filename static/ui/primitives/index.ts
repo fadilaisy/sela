@@ -8,3 +8,4 @@ export { Money, type MoneyProps } from './Money.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export { PageFrame, SampleBadge, type PageFrameProps, type StageName } from './Page.tsx';
 export { RadioCards, type RadioCardOption, type RadioCardsProps } from './RadioCards.tsx';
+export { Timeline, type TimelineItem, type TimelineProps, type TimelineState } from './Timeline.tsx';

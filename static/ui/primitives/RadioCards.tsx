@@ -17,6 +17,12 @@ export interface RadioCardsProps<V extends string> {
   value: V | null;
   onChange: (value: V) => void;
   className?: string;
+  /**
+   * Shows a full-width bar at the bottom of each card reading this label, or
+   * "Selected" on the checked card (Klaviyo "Select Plan"). Part of the radio, not a
+   * separate button, so the group keeps one tab stop. Without it a small mark is shown.
+   */
+  selectLabel?: string;
 }
 
 /**
@@ -24,7 +30,7 @@ export interface RadioCardsProps<V extends string> {
  * keys move and select, Home/End jump to the ends, Space selects. Selected = tint
  * plus a 2px darker stage border and a "Selected" mark (PILOT).
  */
-export function RadioCards<V extends string>({ labelledBy, options, value, onChange, className }: RadioCardsProps<V>) {
+export function RadioCards<V extends string>({ labelledBy, options, value, onChange, className, selectLabel }: RadioCardsProps<V>) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const selected = options.findIndex((o) => o.value === value);
   const tabStop = selected >= 0 ? selected : 0;
@@ -71,7 +77,11 @@ export function RadioCards<V extends string>({ labelledBy, options, value, onCha
           onKeyDown={(e) => onKeyDown(e, i)}
         >
           {o.content}
-          {i === selected && <span className="sela-selected-mark" aria-hidden="true">Selected</span>}
+          {selectLabel ? (
+            <span className="sela-choice__select" aria-hidden="true">{i === selected ? 'Selected' : selectLabel}</span>
+          ) : (
+            i === selected && <span className="sela-selected-mark" aria-hidden="true">Selected</span>
+          )}
         </div>
       ))}
     </div>
