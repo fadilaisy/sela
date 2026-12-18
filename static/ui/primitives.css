@@ -685,3 +685,13 @@ button.sela-stepper__item:hover {
 .sela-timeline__item.is-todo .sela-timeline__detail {
   color: var(--sela-muted);
 }
+
+/* Notice with an action: the action drops under the text on phone */
+@media (max-width: 600px) {
+  .sela-notice {
+    flex-wrap: wrap;
+  }
+  .sela-notice__body {
+    flex: 1 1 200px;
+  }
+}
