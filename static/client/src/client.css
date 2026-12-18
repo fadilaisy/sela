@@ -158,8 +158,9 @@ h1[tabindex='-1']:focus {
   padding-top: 8px;
   padding-bottom: 8px;
 }
-.sela-compare-row.is-added {
+.sela-compare-row.is-protected {
   background: var(--stage-tint);
+  box-shadow: inset 3px 0 0 var(--stage-d2);
 }
 .sela-compare-row__name {
   font-weight: 500;
@@ -368,6 +369,220 @@ h1[tabindex='-1']:focus {
 }
 @media (max-width: 600px) {
   .sela-compare-row.is-added > :last-child {
+    display: none;
+  }
+}
+
+/* C1 single centered card (Mobbin: Upwork contract waiting) */
+.sela-center {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+.sela-contract {
+  gap: 20px;
+}
+.sela-contract__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sela-hairline);
+}
+
+/* C3 proposal (Mobbin: Upwork approve offer) */
+.sela-proposal__status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 32px;
+}
+.sela-proposal__status dt {
+  font-size: 13px;
+  color: var(--sela-muted);
+}
+.sela-proposal__status dd {
+  font-size: 15px;
+  font-weight: 500;
+}
+.sela-proposal__state {
+  color: var(--stage-d2);
+}
+.sela-proposal__table {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--sela-hairline);
+}
+.sela-proposal__row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(110px, 1fr) minmax(120px, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sela-hairline);
+}
+.sela-proposal__row--head {
+  font-size: 13px;
+  color: var(--sela-muted);
+  padding: 8px 0;
+}
+.sela-proposal__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 500;
+  min-width: 0;
+}
+.sela-proposal__name .sela-meta {
+  font-weight: 400;
+}
+.sela-proposal__amount {
+  font-variant-numeric: tabular-nums;
+}
+.sela-proposal__total {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sela-proposal__note {
+  font-size: 12px;
+  color: var(--sela-muted);
+}
+@media (max-width: 600px) {
+  .sela-proposal__row {
+    grid-template-columns: 1fr auto;
+  }
+  .sela-proposal__row--head {
+    display: none;
+  }
+  .sela-proposal__name {
+    grid-column: 1 / -1;
+  }
+}
+
+/* C4 horizontal track (Mobbin: Selfridges decision pending) */
+.sela-htrack {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 13px;
+}
+.sela-htrack__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--sela-muted);
+}
+.sela-htrack__bar {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+.sela-htrack__bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--sela-sunken);
+}
+.sela-htrack__step.is-done .sela-htrack__bar::before {
+  background: var(--sela-charcoal);
+}
+.sela-htrack__step.is-current .sela-htrack__bar::before {
+  background: linear-gradient(to right, var(--stage-d1) 50%, var(--sela-sunken) 50%);
+}
+.sela-htrack__num {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sela-surface);
+  border: 2px solid var(--sela-silver);
+  color: var(--sela-muted);
+}
+.sela-htrack__step.is-done .sela-htrack__num {
+  background: var(--sela-charcoal);
+  border-color: var(--sela-charcoal);
+  color: var(--sela-surface);
+}
+.sela-htrack__step.is-done,
+.sela-htrack__step.is-current {
+  color: var(--sela-ink);
+}
+.sela-htrack__step.is-current {
+  font-weight: 600;
+}
+.sela-htrack__step.is-current .sela-htrack__num {
+  background: var(--stage-d1);
+  border-color: var(--stage-d1);
+  color: var(--sela-surface);
+}
+@media (max-width: 600px) {
+  .sela-htrack {
+    font-size: 12px;
+  }
+}
+
+/* C4 info pair (Mobbin: Selfridges "Bag details submitted" / "Timeframe") */
+.sela-infopair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 32px;
+  padding: 16px 20px;
+  border-radius: var(--sela-radius);
+  background: var(--sela-surface);
+  border: 1px solid var(--sela-hairline);
+  box-shadow: inset 3px 0 0 var(--sela-ink);
+}
+.sela-infopair > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sela-infopair__title {
+  font-weight: 600;
+}
+
+/* C4 summary table (Mobbin: Selfridges submission summary) */
+.sela-summary-table {
+  display: flex;
+  flex-direction: column;
+}
+.sela-summary-table__row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) repeat(3, minmax(100px, 1fr));
+  gap: 8px 16px;
+  align-items: center;
+  padding: 12px 24px;
+  border-top: 1px solid var(--sela-hairline);
+}
+.sela-summary-table__row--head {
+  font-size: 12px;
+  color: var(--sela-muted);
+  background: var(--sela-canvas);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sela-summary-table__empty {
+  padding: 0 24px 20px;
+}
+@media (max-width: 600px) {
+  .sela-summary-table__row {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 16px;
+  }
+  .sela-summary-table__row--head {
     display: none;
   }
 }

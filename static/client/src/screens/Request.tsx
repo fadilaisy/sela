@@ -1,28 +1,30 @@
 // C1 request detail, with its states: no offer yet (C1Waiting), out of date or
-// expired (C1Stale), withdrawn, and already answered.
+// expired (C1Stale), withdrawn, and already answered. One centered card per state
+// with the plan's milestones and the request below it.
+import type { ReactNode } from 'react';
 import { formatShortDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
+import { Button, Card, Money, Notice, Timeline } from '../../../ui/primitives/index.ts';
 import { hasAccepted } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { headline, movesText } from '../text.ts';
-import { CurrentPlanCard, ErrorNotice, OptionFacts, RequestAside, StatusPill, useReachable } from './common.tsx';
+import { ErrorNotice, OptionFacts, PlanSection, RequestSection, StatusPill, useReachable } from './common.tsx';
 
-function OfferCard() {
+type Sections = { children: ReactNode };
+
+function OfferCard({ children }: Sections) {
   const { view, navigate } = useClientApp();
   const offer = view.offer!;
   const first = offer.options[0];
   const many = offer.options.length > 1;
   const lowest = offer.options.reduce((a, o) => (o.customerPrice.minor < a.customerPrice.minor ? o : a), first);
   return (
-    <Card title={`Offer ${offer.version}${many ? ` · ${offer.options.length} options` : ''}`}>
-      <div className="sela-offer-head">
-        <div className="sela-offer-price">
-          <span className="sela-offer-price__amount"><Money value={(many ? lowest : first).customerPrice} /></span>
-          <span className="sela-muted">{many ? 'added to your fixed price, for the lowest option' : 'added to your fixed price'}</span>
-        </div>
-        <OptionFacts offer={offer} option={first} showPrice={false} />
+    <Card className="sela-contract" title={`Offer ${offer.version}${many ? ` · ${offer.options.length} options` : ''}`}>
+      <div className="sela-offer-price">
+        <span className="sela-offer-price__amount"><Money value={(many ? lowest : first).customerPrice} /></span>
+        <span className="sela-muted">{many ? 'added to your fixed price, for the lowest option' : 'added to your fixed price'}</span>
       </div>
+      <OptionFacts offer={offer} option={first} showPrice={false} />
       <p className="sela-lead">
         {many
           ? `${headline(view)} can join the ${view.lastAgreed.releaseName} launch in ${offer.options.length} ways. Each one moves different features to a later release.`
@@ -31,38 +33,43 @@ function OfferCard() {
       <div className="sela-actions">
         <Button variant="primary" onClick={() => navigate('compare')}>Compare with your current plan</Button>
       </div>
+      {children}
     </Card>
   );
 }
 
-function WaitingCard() {
+function WaitingCard({ children }: Sections) {
   const { view, note } = useClientApp();
   const countered = note === 'countered';
   return (
-    <Card title={countered ? 'You asked for a new offer' : 'No offer yet'}>
+    <Card className="sela-contract" title={countered ? 'You asked for a new offer' : 'No offer yet'}>
       <p>
         {countered
           ? 'Your provider is searching again with your choices. The new offer shows up here with its price and delivery date.'
           : `Your provider is working out what adding this change would move in the ${view.lastAgreed.releaseName} launch. The offer shows up here with its price and delivery date.`}
       </p>
-      <ol className="sela-steps" aria-label="Where your request is">
-        <li className="is-done"><span className="sela-dot sela-dot--stage" aria-hidden="true" />Request sent</li>
-        <li className="is-current" aria-current="step"><span className="sela-dot sela-dot--hollow" aria-hidden="true" />Provider is estimating</li>
-        <li><span className="sela-dot sela-dot--hollow" aria-hidden="true" />Offer for you to review</li>
-      </ol>
+      <Timeline
+        label="Where your request is"
+        items={[
+          { key: 'sent', title: 'Request sent', state: 'done' },
+          { key: 'estimating', title: 'Provider is estimating', state: 'current' },
+          { key: 'offer', title: 'Offer for you to review', state: 'todo' },
+        ]}
+      />
+      {children}
     </Card>
   );
 }
 
 /** C1Stale: the offer stays readable, but it cannot be accepted or countered (T12). */
-function BlockedOfferCard() {
+function BlockedOfferCard({ children }: Sections) {
   const { view, block, staleOffer } = useClientApp();
   const offer = view.offer ?? staleOffer!;
   const option = offer.options[0];
   const reasonId = 'sela-blocked-reason';
   const expired = block?.kind === 'expired';
   return (
-    <Card title={expired ? 'This offer expired' : 'This offer is out of date'} meta={`Offer ${offer.version}`}>
+    <Card className="sela-contract" title={expired ? 'This offer expired' : 'This offer is out of date'} meta={`Offer ${offer.version}`}>
       <Notice tone="warning" title={expired ? 'You can no longer answer this offer' : 'The schedule moved on'}>
         <span id={reasonId}>{block?.message}</span>
       </Notice>
@@ -76,14 +83,15 @@ function BlockedOfferCard() {
         <Button disabled aria-describedby={reasonId}>Ask for a new offer</Button>
         <span className="sela-meta">Not available for an {expired ? 'expired' : 'out-of-date'} offer</span>
       </div>
+      {children}
     </Card>
   );
 }
 
-function AnsweredCard() {
+function AnsweredCard({ children }: Sections) {
   const { view, navigate } = useClientApp();
   return (
-    <Card title="You accepted this offer">
+    <Card className="sela-contract" title="You accepted this offer">
       <p>
         {view.status === 'Verified'
           ? 'The change is in your plan.'
@@ -92,18 +100,20 @@ function AnsweredCard() {
       <div className="sela-actions">
         <Button variant="primary" onClick={() => navigate('result')}>See the result</Button>
       </div>
+      {children}
     </Card>
   );
 }
 
-function WithdrawnCard() {
+function WithdrawnCard({ children }: Sections) {
   const { view } = useClientApp();
   return (
-    <Card title="You withdrew this request">
+    <Card className="sela-contract" title="You withdrew this request">
       <p>
         Your provider stopped working on it and any open offer closed. Your plan for the {view.lastAgreed.releaseName} launch stays as it
         was. You can send a new request at any time.
       </p>
+      {children}
     </Card>
   );
 }
@@ -113,12 +123,18 @@ export function RequestScreen() {
   const { view, block, staleOffer, sample, navigate, busy } = app;
   const reachable = useReachable();
   const blocked = block && (block.kind === 'stale' || block.kind === 'expired') && !hasAccepted(view);
+  const sections = (
+    <>
+      <PlanSection />
+      <RequestSection />
+    </>
+  );
   let main;
-  if (view.status === 'Withdrawn') main = <WithdrawnCard />;
-  else if (hasAccepted(view)) main = <AnsweredCard />;
-  else if (blocked && (view.offer || staleOffer)) main = <BlockedOfferCard />;
-  else if (view.offer) main = <OfferCard />;
-  else main = <WaitingCard />;
+  if (view.status === 'Withdrawn') main = <WithdrawnCard>{sections}</WithdrawnCard>;
+  else if (hasAccepted(view)) main = <AnsweredCard>{sections}</AnsweredCard>;
+  else if (blocked && (view.offer || staleOffer)) main = <BlockedOfferCard>{sections}</BlockedOfferCard>;
+  else if (view.offer) main = <OfferCard>{sections}</OfferCard>;
+  else main = <WaitingCard>{sections}</WaitingCard>;
   return (
     <ClientPage
       screen="request"
@@ -132,13 +148,8 @@ export function RequestScreen() {
       busy={busy}
     >
       <ErrorNotice />
-      <div className="sela-split">
-        <div className="sela-split__main sela-stack">
-          {main}
-          <CurrentPlanCard />
-        </div>
-        <RequestAside />
-      </div>
+      {/* Mobbin: Upwork contract waiting (centered single card: status pill by the title, big price, milestones) */}
+      <div className="sela-center">{main}</div>
     </ClientPage>
   );
 }

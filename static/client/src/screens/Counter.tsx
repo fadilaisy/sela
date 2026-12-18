@@ -80,6 +80,7 @@ export function CounterScreen() {
           <span id={reasonId}>{block.message}</span>
         </Notice>
       )}
+      {/* Mobbin: Deel request changes (numbered form steps inside the card); Upwork approve offer (ink action, text cancel, note) */}
       <Card title={`New offer for ${headline(view)}`}>
         <form
           className="sela-form"
@@ -169,11 +170,12 @@ export function CounterScreen() {
             </p>
           )}
           <div className="sela-actions">
-            <Button onClick={() => navigate('compare')}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={!!block || busy} aria-describedby={block ? reasonId : undefined}>
               Send to provider
             </Button>
+            <Button variant="quiet" onClick={() => navigate('compare')}>Cancel</Button>
           </div>
+          <p className="sela-proposal__note">Your provider searches again with these choices and sends a new offer. Nothing in your plan changes.</p>
         </form>
       </Card>
     </ClientPage>

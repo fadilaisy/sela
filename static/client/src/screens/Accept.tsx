@@ -2,19 +2,13 @@
 // checkbox. Acceptance records the client's decision only; the provider confirms
 // separately and nothing in Jira changes until then (F6).
 import { useId, useState } from 'react';
-import { formatShortDate, listText } from '../../../ui/format.ts';
+import { formatShortDate } from '../../../ui/format.ts';
 import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
 import { acceptOffer, expiryDate } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { laterReleaseName, movesText, staying } from '../text.ts';
 import { ErrorNotice, StatusPill, useReachable } from './common.tsx';
-
-const NEXT = [
-  { t: 'You accept', d: 'Nothing in the plan changes yet.' },
-  { t: 'Your provider confirms', d: 'They check the plan is still current. If it changed, you get a fresh offer.' },
-  { t: 'The plan is updated and checked', d: 'You see it here once every change is confirmed.' },
-];
 
 export function AcceptScreen() {
   const app = useClientApp();
@@ -52,6 +46,15 @@ export function AcceptScreen() {
     navigate('result');
   };
 
+  const delivered = option ? formatShortDate(option.deliveryDate) : '';
+  const rows = option
+    ? [
+        ...option.added.map((a) => ({ id: a.deliverableId, name: a.name, note: `Added to ${release}`, when: delivered, amount: <Money value={option.customerPrice} /> })),
+        ...staying(view, option).map((m) => ({ id: m.deliverableId, name: m.name, note: `Stays in ${release}`, when: delivered, amount: <span className="sela-muted">In your fixed price</span> })),
+        ...option.deferred.map((d) => ({ id: d.deliverableId, name: d.name, note: `Moves to the ${laterReleaseName(option)} release`, when: `${laterReleaseName(option)} release`, amount: <span className="sela-muted">In your fixed price</span> })),
+      ]
+    : [];
+
   return (
     <ClientPage
       screen="accept"
@@ -75,84 +78,86 @@ export function AcceptScreen() {
       )}
       {!option && !block && <Notice title="Choose an option on the compare page first." />}
       {offer && option && (
-        <div className="sela-split">
-          <Card className="sela-split__main" title={option.label}>
-            <dl className="sela-summary" aria-label="What you accept">
-              <div>
-                <dt>Added to the {release} launch</dt>
-                <dd>{listText(option.added.map((a) => a.name)) || 'Nothing'}</dd>
-              </div>
-              <div>
-                <dt>Moves to the {laterReleaseName(option)} release</dt>
-                <dd>{listText(option.deferred.map((d) => d.name)) || 'Nothing'}</dd>
-              </div>
-              <div>
-                <dt>Stays in the launch</dt>
-                <dd>{listText(staying(view, option).map((m) => m.name)) || 'Nothing'}</dd>
-              </div>
-              <div>
-                <dt>Delivered</dt>
-                <dd>{formatShortDate(option.deliveryDate)}</dd>
-              </div>
-              <div>
-                <dt>Added to your fixed price</dt>
-                <dd><Money value={option.customerPrice} /></dd>
-              </div>
-              {option.assumptions.length > 0 && (
-                <div>
-                  <dt>Assumptions</dt>
-                  <dd>
-                    <ul className="sela-bullets">
-                      {option.assumptions.map((a) => <li key={a}>{a}</li>)}
-                    </ul>
-                  </dd>
-                </div>
-              )}
-            </dl>
-            <form
-              className="sela-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void submit();
-              }}
-            >
-              <label className="sela-consent" htmlFor={consentId}>
-                <input
-                  id={consentId}
-                  type="checkbox"
-                  checked={consented}
-                  disabled={!!block}
-                  onChange={(e) => setConsented(e.target.checked)}
-                />
-                <span>
-                  I agree to add <Money value={option.customerPrice} inline /> to the fixed price and {movesText(option)}.
+        // Mobbin: Upwork approve offer (status line, milestones table, total, terms checkbox, Approve / Edit / Decline)
+        <Card className="sela-proposal" title={option.label}>
+          <dl className="sela-proposal__status">
+            <div>
+              <dt>Status</dt>
+              <dd className="sela-proposal__state">{block ? 'Not available' : 'Waiting for your answer'}</dd>
+            </div>
+            <div>
+              <dt>Offer</dt>
+              <dd>Offer {offer.version} · answer by {offer.validUntil ? formatShortDate(expiryDate(offer.validUntil)) : 'no deadline set'}</dd>
+            </div>
+          </dl>
+          <div className="sela-proposal__table" role="table" aria-label="What you accept">
+            <div role="row" className="sela-proposal__row sela-proposal__row--head">
+              <span role="columnheader">Feature</span>
+              <span role="columnheader">Delivery</span>
+              <span role="columnheader">Amount</span>
+            </div>
+            {rows.map((r) => (
+              <div role="row" key={r.id} className="sela-proposal__row">
+                <span role="cell" className="sela-proposal__name">
+                  <span>{r.name}</span>
+                  <span className="sela-meta">{r.note}</span>
                 </span>
-              </label>
-              {formError && <p role="alert" className="sela-field__error">{formError}</p>}
-              <div className="sela-actions">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={!!block || !consented || busy}
-                  aria-describedby={block ? reasonId : undefined}
-                >
-                  Accept offer
-                </Button>
-                <Button onClick={() => navigate('compare')}>Not yet</Button>
+                <span role="cell">{r.when}</span>
+                <span role="cell" className="sela-proposal__amount">{r.amount}</span>
               </div>
-            </form>
-          </Card>
-          <Card as="aside" className="sela-split__side" title="What happens next">
-            <ol className="sela-next">
-              {NEXT.map((n) => (
-                <li key={n.t}>
-                  <span className="sela-next__title">{n.t}</span>
-                  <span className="sela-muted">{n.d}</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </div>
+            ))}
+          </div>
+          <p className="sela-proposal__total">
+            Added to your fixed price: <Money value={option.customerPrice} />
+          </p>
+          {option.assumptions.length > 0 && (
+            <div className="sela-stack sela-stack--tight">
+              <span className="sela-field__label">Assumptions</span>
+              <ul className="sela-bullets">
+                {option.assumptions.map((a) => <li key={a}>{a}</li>)}
+              </ul>
+            </div>
+          )}
+          <form
+            className="sela-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <label className="sela-consent" htmlFor={consentId}>
+              <input
+                id={consentId}
+                type="checkbox"
+                checked={consented}
+                disabled={!!block}
+                onChange={(e) => setConsented(e.target.checked)}
+              />
+              <span>
+                I agree to add <Money value={option.customerPrice} inline /> to the fixed price and {movesText(option)}.
+              </span>
+            </label>
+            {formError && <p role="alert" className="sela-field__error">{formError}</p>}
+            <div className="sela-actions">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!!block || !consented || busy}
+                aria-describedby={block ? reasonId : undefined}
+              >
+                Accept offer
+              </Button>
+              <Button disabled={!!block || busy} aria-describedby={block ? reasonId : undefined} onClick={() => navigate('counter')}>
+                Ask for a new offer
+              </Button>
+              <Button variant="quiet" onClick={() => navigate('withdraw')}>Withdraw request</Button>
+            </div>
+            <p className="sela-proposal__note">
+              Accepting records your decision only. Your provider confirms it before anything in your plan changes. To change the offer first, ask
+              for a new one.
+            </p>
+          </form>
+        </Card>
       )}
     </ClientPage>
   );

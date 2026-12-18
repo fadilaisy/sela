@@ -1,7 +1,8 @@
 // Pieces shared by the client screens. Client-safe data only (ClientRequestView).
 import type { ClientOffer, ClientOption, ClientRequestView } from '../../../../src/shared/api.ts';
 import { formatShortDate } from '../../../ui/format.ts';
-import { Button, Card, LockIcon, Money } from '../../../ui/primitives/index.ts';
+import { useId } from 'react';
+import { Button, LockIcon, Money, Timeline } from '../../../ui/primitives/index.ts';
 import { hasAccepted, expiryDate, type Block } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { MILESTONE_STATUS } from '../text.ts';
@@ -82,30 +83,41 @@ export function ProtectedChip({ name }: { name: string }) {
   );
 }
 
-export function CurrentPlanCard({ title = 'Your current plan' }: { title?: string }) {
+// Mobbin: Upwork contract waiting (milestones as a vertical numbered/check timeline)
+/** The plan's milestones as a numbered timeline: done ones checked, the one in progress current. */
+export function PlanSection() {
   const { view } = useClientApp();
   const { lastAgreed } = view;
+  const id = useId();
   return (
-    <Card title={title} meta={`${lastAgreed.releaseName} · ${formatShortDate(lastAgreed.targetDate)} · fixed price`}>
-      <ul className="sela-plan">
-        {lastAgreed.milestones.map((m) => (
-          <li key={m.deliverableId}>
-            <span className="sela-plan__name">{m.name}</span>
-            <span className="sela-meta">{MILESTONE_STATUS[m.status]}</span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <section className="sela-contract__section" aria-labelledby={id}>
+      <div className="sela-card__head">
+        <h3 id={id} className="sela-card__title">Milestones in your current plan</h3>
+        <span className="sela-meta">{lastAgreed.releaseName} · {formatShortDate(lastAgreed.targetDate)} · fixed price</span>
+      </div>
+      <Timeline
+        label={`Milestones in ${lastAgreed.releaseName}`}
+        marker="number"
+        items={lastAgreed.milestones.map((m) => ({
+          key: m.deliverableId,
+          title: m.name,
+          detail: MILESTONE_STATUS[m.status],
+          state: m.status === 'done' ? 'done' : m.status === 'in_progress' ? 'current' : 'todo',
+        }))}
+      />
+    </section>
   );
 }
 
-/** "Your request" side card: what the client asked for, what is protected, and withdraw. */
-export function RequestAside() {
+/** What the client asked for, what is protected, and withdraw; the last section of the C1 card. */
+export function RequestSection() {
   const { view, navigate } = useClientApp();
   const accepted = hasAccepted(view);
   const closed = view.status === 'Withdrawn' || view.status === 'Verified';
+  const id = useId();
   return (
-    <Card as="aside" title="Your request" className="sela-split__side">
+    <section className="sela-contract__section" aria-labelledby={id}>
+      <h3 id={id} className="sela-card__title">Your request</h3>
       <blockquote className="sela-quote">{view.desiredOutcome}</blockquote>
       {view.desiredDate && (
         <dl className="sela-facts">
@@ -129,6 +141,6 @@ export function RequestAside() {
           </Button>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

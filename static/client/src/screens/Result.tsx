@@ -2,33 +2,79 @@
 // separate cards (F6, F14). Pending resolution uses the stage tint and never the
 // success colour; only a checked (Resolved) request shows "Verified".
 import { formatShortDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
+import { Button, Card, Money, Notice, Timeline, type TimelineState } from '../../../ui/primitives/index.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { acceptedOption, headline, laterReleaseName, staying } from '../text.ts';
 import { ErrorNotice, StatusPill, useReachable } from './common.tsx';
 
-type StepState = 'done' | 'busy' | 'todo';
+type Phase = 'accepted' | 'confirmed' | 'done';
 
-function ProgressStep({ state, title, detail }: { state: StepState; title: string; detail: string }) {
+function usePhase(): Phase {
+  const { view } = useClientApp();
+  return view.status === 'Verified' ? 'done' : view.status === 'Pending resolution' ? 'confirmed' : 'accepted';
+}
+
+/** The four steps after acceptance. "Verified" names the last one only once it is checked. */
+function steps(phase: Phase): { key: string; title: string; state: TimelineState }[] {
+  const confirmed = phase !== 'accepted';
+  const done = phase === 'done';
+  return [
+    { key: 'accepted', title: 'You accepted', state: 'done' },
+    { key: 'confirm', title: 'Your provider confirms', state: confirmed ? 'done' : 'current' },
+    { key: 'update', title: 'Plan updated', state: done ? 'done' : confirmed ? 'current' : 'todo' },
+    { key: 'check', title: done ? 'Verified' : 'Checked', state: done ? 'done' : 'todo' },
+  ];
+}
+
+// Mobbin: Selfridges decision pending (horizontal numbered track with the current step)
+function ProgressTrack() {
+  const phase = usePhase();
   return (
-    <li className={`sela-progress-step is-${state}`}>
-      <span className="sela-progress-step__dot" aria-hidden="true" />
-      <span className="sela-progress-step__text">
-        <span className="sela-progress-step__title">
-          {title}
-          <span className="sela-visually-hidden">{state === 'done' ? ' (done)' : state === 'busy' ? ' (in progress)' : ' (not yet)'}</span>
-        </span>
-        <span className="sela-meta">{detail}</span>
-      </span>
-    </li>
+    <ol className="sela-htrack" aria-label="Progress">
+      {steps(phase).map((s, i) => (
+        <li key={s.key} className={`sela-htrack__step is-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
+          <span className="sela-htrack__label">
+            {s.title}
+            <span className="sela-visually-hidden">{s.state === 'done' ? ' (done)' : s.state === 'current' ? ' (in progress)' : ' (not yet)'}</span>
+          </span>
+          <span className="sela-htrack__bar" aria-hidden="true">
+            <span className="sela-htrack__num">{i + 1}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-function ProviderConfirmation() {
+// Mobbin: Selfridges decision pending (info pair: what happened / timeframe)
+function InfoPair() {
+  const phase = usePhase();
   const { view } = useClientApp();
-  const confirmed = view.status === 'Pending resolution' || view.status === 'Verified';
-  const done = view.status === 'Verified';
+  const pair = {
+    accepted: ['Your acceptance is recorded', 'Your provider confirms next. Until they do, nothing in your plan changes.'],
+    confirmed: ['Your provider confirmed', 'The changes are going in and each one is read back. Your previous plan stays in effect until then.'],
+    done: ['Every change was made and read back', `The plan for the ${view.lastAgreed.releaseName} launch below is now in effect.`],
+  }[phase];
+  return (
+    <div className="sela-infopair">
+      <div>
+        <span className="sela-infopair__title">What happened</span>
+        <span>{pair[0]}</span>
+      </div>
+      <div>
+        <span className="sela-infopair__title">What happens next</span>
+        <span>{pair[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+// Mobbin: Hers status timeline (done steps checked, current dot with "In progress", future muted)
+function ProviderConfirmation() {
+  const phase = usePhase();
+  const confirmed = phase !== 'accepted';
+  const done = phase === 'done';
   const pill = done ? (
     <span className="sela-pill sela-pill--success">Verified</span>
   ) : confirmed ? (
@@ -36,6 +82,12 @@ function ProviderConfirmation() {
   ) : (
     <span className="sela-pill sela-pill--pending">Waiting for provider confirmation</span>
   );
+  const detail: Record<string, string> = {
+    accepted: 'Recorded. Nothing in your plan changed.',
+    confirm: confirmed ? 'Confirmed' : 'Waiting for your provider',
+    update: done ? 'Updated' : confirmed ? 'Updating now' : 'After your provider confirms',
+    check: done ? 'Every change read back and matches' : 'After the update, each change is read back',
+  };
   return (
     <Card title="Provider confirmation" meta={pill} className="sela-provider-card">
       <p>
@@ -45,11 +97,15 @@ function ProviderConfirmation() {
             ? 'Your provider confirmed. The changes are going in now and have not been checked yet. Your previous plan stays in effect until they are.'
             : "Your provider hasn't confirmed yet. Until they do, nothing in your plan changes."}
       </p>
-      <ol className="sela-progress-steps" aria-label="Provider progress">
-        <ProgressStep state={confirmed ? 'done' : 'busy'} title="Your provider confirms" detail={confirmed ? 'Confirmed' : 'Waiting for your provider'} />
-        <ProgressStep state={done ? 'done' : confirmed ? 'busy' : 'todo'} title="Plan updated" detail={done ? 'Updated' : confirmed ? 'Updating now' : 'After your provider confirms'} />
-        <ProgressStep state={done ? 'done' : 'todo'} title="Checked" detail={done ? 'Every change read back and matches' : 'After the update'} />
-      </ol>
+      <Timeline
+        label="Provider progress"
+        items={steps(phase).map((s) => ({
+          ...s,
+          title: s.key === 'check' && done ? 'All changes verified' : s.title,
+          detail: detail[s.key],
+          chip: s.state === 'current' ? 'In progress' : undefined,
+        }))}
+      />
     </Card>
   );
 }
@@ -102,26 +158,31 @@ export function ResultScreen() {
           Your provider reviews it with you. Nothing is undone automatically, and the steps below are on hold until then.
         </Notice>
       )}
+      <ProgressTrack />
+      <InfoPair />
       <div className="sela-split">
         <div className="sela-split__main sela-stack">
-          <Card title="Your decision" meta={<span className="sela-pill sela-pill--decision">You accepted</span>}>
+          {/* Mobbin: Selfridges decision pending (submission summary table with a status pill) */}
+          <Card flush title="Your decision">
             {option ? (
-              <dl className="sela-summary">
-                <div>
-                  <dt>Option</dt>
-                  <dd>{option.label}</dd>
+              <div className="sela-summary-table" role="table" aria-label="Accepted option">
+                <div role="row" className="sela-summary-table__row sela-summary-table__row--head">
+                  <span role="columnheader">Option</span>
+                  <span role="columnheader">Added to your fixed price</span>
+                  <span role="columnheader">Delivered</span>
+                  <span role="columnheader">Status</span>
                 </div>
-                <div>
-                  <dt>Added to your fixed price</dt>
-                  <dd><Money value={option.customerPrice} /></dd>
+                <div role="row" className="sela-summary-table__row">
+                  <span role="cell">{option.label}</span>
+                  <span role="cell"><Money value={option.customerPrice} /></span>
+                  <span role="cell">{formatShortDate(option.deliveryDate)}</span>
+                  <span role="cell"><span className="sela-pill sela-pill--decision">You accepted</span></span>
                 </div>
-                <div>
-                  <dt>Delivered</dt>
-                  <dd>{formatShortDate(option.deliveryDate)}</dd>
-                </div>
-              </dl>
+              </div>
             ) : (
-              <p>You accepted one option of offer {view.offer?.version}.</p>
+              <p className="sela-summary-table__empty">
+                You accepted one option of offer {view.offer?.version}. <span className="sela-pill sela-pill--decision">You accepted</span>
+              </p>
             )}
           </Card>
           <ProviderConfirmation />
