@@ -117,8 +117,30 @@ function Timeline({ entry, onDate }: { entry: WhatIfEntry; onDate: (d: IsoDate) 
   const cap = moneyFromMajor(tl?.budgetCap ?? 0, currency)!;
 
   const nextIncrease = fromDay?.nextIncrease;
+  // Mobbin: Vercel usage (segmented Daily/Weekly/Monthly control in the card header)
+  const dayControl = days.length > 0 ? (
+    <SegmentedControl
+      label="Forecast from"
+      describedBy={summaryId}
+      value={date}
+      onChange={onDate}
+      options={days.map((d) => ({
+        value: d.date!,
+        label: formatWeekdayDate(d.date!),
+        sub: planCost(d.best, currency),
+      }))}
+    />
+  ) : (
+    <div className="sela-field">
+      <span className="sela-field__label">Forecast from</span>
+      <span className="sela-muted">Today's snapshot only (dates hidden)</span>
+    </div>
+  );
   return (
-    <Card title="Release timeline" meta={sample ? 'Sample data · a forecast, nothing changes in Jira until the client accepts and you confirm' : 'A forecast. Nothing changes in Jira until the client accepts and you confirm'}>
+    <Card title="Release timeline" controls={dayControl}>
+      <span className="sela-meta">
+        {sample ? 'Sample data · a forecast, nothing changes in Jira until the client accepts and you confirm' : 'A forecast. Nothing changes in Jira until the client accepts and you confirm'}
+      </span>
       {rulerDays.length > 0 && (
         <>
           <div className="sela-ruler" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${rulerDays.length}, minmax(0, 1fr))` }}>
@@ -154,24 +176,6 @@ function Timeline({ entry, onDate }: { entry: WhatIfEntry; onDate: (d: IsoDate) 
         </>
       )}
       <div className="sela-controls">
-        {days.length > 0 ? (
-          <SegmentedControl
-            label="Forecast from"
-            describedBy={summaryId}
-            value={date}
-            onChange={onDate}
-            options={days.map((d) => ({
-              value: d.date!,
-              label: formatWeekdayDate(d.date!),
-              sub: planCost(d.best, currency),
-            }))}
-          />
-        ) : (
-          <div className="sela-field">
-            <span className="sela-field__label">Forecast from</span>
-            <span className="sela-muted">Today's snapshot only (dates hidden)</span>
-          </div>
-        )}
         <ExpiryField value={validUntil} onChange={setValidUntil} min={today} max={target} />
       </div>
       {tl && !tl.datesHidden && tl.status === 'ok' && (
@@ -214,41 +218,47 @@ function Compare({ entry, onSelect }: { entry: WhatIfEntry; onSelect: (i: number
   if (!day || !plan || !day.alternatives.length) return null;
   const currency = plan.currency;
   const title = day.date ? `Compare options for ${formatWeekdayDate(day.date)}` : 'Compare options for today';
+  const skills = plan.skills.join(' / ');
+  // Mobbin: Vercel usage (breakdown table: coloured dot, label, right-aligned figures)
   return (
-    <Card title={title} meta={`${day.alternatives.length} of up to 3 · internal cost, not the client's price`}>
-      <div className="sela-compare">
+    <Card flush title={title} meta={`${day.alternatives.length} of up to 3 · internal cost, not the client's price`}>
+      <div className="sela-breakdown">
+        <div className="sela-breakdown__row sela-breakdown__row--head" aria-hidden="true">
+          <span>Option</span>
+          <span>Moves to {view.baseline.laterRelease.name}</span>
+          <span className="sela-num-col">Freed · {skills}</span>
+          <span className="sela-num-col">To buy · {skills}</span>
+          <span className="sela-num-col">Internal cost</span>
+        </div>
         {day.alternatives.map((p, i) => {
           const on = i === entry.selected;
           const moved = p.deferred.map((k) => issueName(view, k));
           return (
-            <button key={p.deferred.join()} type="button" className="sela-choice" aria-pressed={on} onClick={() => onSelect(i)}>
-              <span className="sela-choice__head">
+            <button key={p.deferred.join()} type="button" className="sela-breakdown__row sela-option-row" aria-pressed={on} onClick={() => onSelect(i)}>
+              <span className="sela-option-row__name">
+                <span className={`sela-dot ${on ? 'sela-dot--stage' : 'sela-dot--hollow'}`} aria-hidden="true" />
                 <span className="sela-choice__name">
                   {optionName(i)}
                   {on && <span className="sela-selected-mark">Selected</span>}
                 </span>
-                <Money value={moneyFromMajor(p.addedCost, currency)} hiddenReason="A rate is missing" className="sela-choice__cost" />
               </span>
-              <span className="sela-choice__line">
+              <span className="sela-option-row__moves">
                 {moved.length ? `Moves ${moved.length} to ${view.baseline.laterRelease.name}: ${listText(moved)}` : `Moves nothing to ${view.baseline.laterRelease.name}`}
-              </span>
-              <span className="sela-choice__table" role="table" aria-label={`${optionName(i)} shortfall per skill`}>
-                <span role="row" className="sela-choice__row sela-meta">
-                  <span role="columnheader">Skill</span>
-                  <span role="columnheader">Freed</span>
-                  <span role="columnheader">Short, to buy</span>
+                <span className="sela-option-row__fit">
+                  <span className={`sela-dot ${sum(p.shortfall) ? 'sela-dot--warning' : 'sela-dot--success'}`} aria-hidden="true" />
+                  {fitText(p, plan.skills)}
                 </span>
-                {plan.skills.map((s) => (
-                  <span role="row" key={s} className="sela-choice__row">
-                    <span role="rowheader">{s}</span>
-                    <span role="cell" className="sela-num">{p.recovered[s]} h</span>
-                    <span role="cell" className="sela-num">{p.shortfall[s]} h</span>
-                  </span>
-                ))}
               </span>
-              <span className="sela-choice__fit">
-                <span className={`sela-dot ${sum(p.shortfall) ? 'sela-dot--warning' : 'sela-dot--success'}`} aria-hidden="true" />
-                {fitText(p, plan.skills)}
+              <span className="sela-num sela-num-col">
+                <span className="sela-mobile-label">Freed {skills}: </span>
+                {plan.skills.map((s) => p.recovered[s]).join(' / ')} h
+              </span>
+              <span className="sela-num sela-num-col">
+                <span className="sela-mobile-label">To buy {skills}: </span>
+                {plan.skills.map((s) => p.shortfall[s]).join(' / ')} h
+              </span>
+              <span className="sela-num-col">
+                <Money value={moneyFromMajor(p.addedCost, currency)} hiddenReason="A rate is missing" className="sela-choice__cost" />
               </span>
             </button>
           );
@@ -269,18 +279,28 @@ function Scope({ entry, onLock }: { entry: WhatIfEntry; onLock: (key: string, lo
   const later = view.baseline.laterRelease.name;
   const client = view.request.clientDisplayName;
   const label = selected ? optionName(entry.selected) : 'current options';
+  // Mobbin: Vercel usage (breakdown table with group rows, dot + label, right-aligned figures)
   return (
     <Card flush title={`Launch scope with ${label}`} meta={`Hours left · ${plan.skills.join(' / ')}`} className="sela-split__main">
       <div className="sela-rows">
+        <div className="sela-row sela-row--head" aria-hidden="true">
+          <span className="sela-row__name">Feature</span>
+          <span className="sela-row__hours">Hours left</span>
+          <span className="sela-row__status">With {label}</span>
+          <span className="sela-row__lock">Lock</span>
+        </div>
+        <div className="sela-row sela-row--group">Requested by {client}</div>
         <div className="sela-row">
-          <span className="sela-row__name">
+          <span className="sela-row__name sela-row__name--dot">
+            <span className="sela-dot sela-dot--stage" aria-hidden="true" />
             <span className="sela-row__title">{issueName(view, plan.requested.issueKey)}</span>
             <span className="sela-meta"><span className="sela-num">{plan.requested.issueKey}</span> · {client}'s request</span>
           </span>
           <span className="sela-row__hours sela-num">+{plan.skills.map((s) => plan.requested.hours[s] ?? '?').join(' / ')}</span>
-          <span className="sela-row__status"><span className="sela-dot sela-dot--stage" aria-hidden="true" />Added</span>
+          <span className="sela-row__status">Added</span>
           <span className="sela-row__lock" />
         </div>
+        <div className="sela-row sela-row--group">In {view.baseline.sourceRelease.name}</div>
         {plan.issues.map((e) => {
           const name = issueName(view, e.issueKey);
           const byClient = clientLocks.get(e.issueKey);
@@ -294,15 +314,13 @@ function Scope({ entry, onLock }: { entry: WhatIfEntry; onLock: (key: string, lo
           const note = byClient ? ` · ${client} asked to keep this` : locked ? ' · Locked by you' : '';
           return (
             <div className="sela-row" key={e.issueKey}>
-              <span className="sela-row__name">
+              <span className="sela-row__name sela-row__name--dot">
+                <span className={`sela-dot${moves ? ' sela-dot--warning' : ''}`} aria-hidden="true" />
                 <span className="sela-row__title">{name}</span>
                 <span className="sela-meta"><span className="sela-num">{e.issueKey}</span>{note}</span>
               </span>
               <span className="sela-row__hours sela-num">{plan.skills.map((s) => e.remainingHours[s] ?? '?').join(' / ')}</span>
-              <span className="sela-row__status">
-                <span className={`sela-dot${moves ? ' sela-dot--warning' : ''}`} aria-hidden="true" />
-                {status}
-              </span>
+              <span className="sela-row__status">{status}</span>
               <span className="sela-row__lock">
                 <Toggle
                   pressed={locked}
@@ -340,13 +358,17 @@ function HoursCheck({ entry }: { entry: WhatIfEntry }) {
   const scale = Math.max(1, ...rows.map((r) => Math.max(r.need, r.total + r.missing))) * 1.1;
   const pct = (n: number) => `${(n / scale) * 100}%`;
   const currency = plan.currency;
+  // Mobbin: Mercury ledger (row: label, value and %, thin bar underneath)
   return (
     <Card title="Hours check" meta={`${selected ? optionName(entry.selected) : 'No option'} · ${when}`}>
       {rows.map((r) => (
         <div key={r.s} className="sela-gauge">
           <div className="sela-gauge__head">
             <span className="sela-gauge__skill">{r.s}</span>
-            <span className="sela-num">{r.total} of {r.need} h</span>
+            <span className="sela-gauge__figures">
+              <span className="sela-num">{r.total} of {r.need} h</span>
+              <span className="sela-gauge__pct sela-num">{r.need ? Math.round((Math.min(r.total, r.need) / r.need) * 100) : 100}%</span>
+            </span>
           </div>
           <div className="sela-gauge__track" aria-hidden="true">
             <span className="sela-gauge__seg is-freed" style={{ width: pct(r.freed) }} />
@@ -438,6 +460,7 @@ export function WhatIf() {
   };
   const notices = missingDataNotices(view, tl, day);
   const hours = requestHours(view);
+  const changes = whatIf.past.length;
 
   return (
     <Page
@@ -448,17 +471,6 @@ export function WhatIf() {
       sub={<>{requestSummary(view)}{hours && <> · <span className="sela-tnum">{hours}</span></>}</>}
       sample={sample}
       onNavigate={navigate}
-      actions={
-        <>
-          <Button onClick={onRewind} disabled={!whatIf.past.length} aria-describedby="rewind-hint">Rewind</Button>
-          <span id="rewind-hint" className="sela-visually-hidden">
-            {whatIf.past.length ? 'Restore the previous forecast day, locks and results' : 'Nothing to rewind yet'}
-          </span>
-          <Button variant="primary" onClick={onReview} disabled={!selected}>
-            Review and publish {selected ? optionName(entry.selected) : ''}
-          </Button>
-        </>
-      }
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
       {error && <Notice tone="danger" title="Sela couldn't run this forecast">{error}</Notice>}
@@ -481,6 +493,21 @@ export function WhatIf() {
           </div>
         </>
       )}
+      {/* Mobbin: Origin forecast scenario ("Save or discard 1 change" bar, then a review step before committing) */}
+      <div className="sela-changebar">
+        <span className="sela-changebar__count">
+          {changes === 0 ? 'No changes yet' : `${changes} change${changes === 1 ? '' : 's'} since run 1`}
+        </span>
+        <span className="sela-changebar__actions">
+          <Button onClick={onRewind} disabled={!whatIf.past.length} aria-describedby="rewind-hint">Rewind</Button>
+          <span id="rewind-hint" className="sela-visually-hidden">
+            {whatIf.past.length ? 'Restore the previous forecast day, locks and results' : 'Nothing to rewind yet'}
+          </span>
+          <Button variant="primary" onClick={onReview} disabled={!selected}>
+            Review and publish {selected ? optionName(entry.selected) : ''}
+          </Button>
+        </span>
+      </div>
     </Page>
   );
 }
