@@ -4,6 +4,8 @@ import { importLiveRelease, listLiveReleases, MAX_PAGES } from '../src/release/l
 import { releaseSourceFor } from '../src/release/source.ts';
 import { sampleReleaseImport } from '../src/release/sample.ts';
 import { toIssueSnapshots } from '../src/release/boundary.ts';
+import { handleImportRelease, handleListReleases, type ForgeContext } from '../src/release/handlers.ts';
+import { isProvider } from '../src/access/provider.ts';
 import type { JiraReadPort, JiraResponse, LiveContext, SearchJqlBody } from '../src/release/types.ts';
 
 const CTX: LiveContext = {
@@ -22,7 +24,7 @@ const PERMS_OK = ok({
     BROWSE_PROJECTS: { havePermission: true },
     EDIT_ISSUES: { havePermission: true },
     SCHEDULE_ISSUES: { havePermission: false },
-    ADMINISTER_PROJECTS: { havePermission: false },
+    ADMINISTER_PROJECTS: { havePermission: true },
   },
 });
 
@@ -379,4 +381,87 @@ test('sample data stays out of live mode, and the live source uses only Jira dat
   const a = sampleReleaseImport();
   a.issues[0].summary = 'edited';
   assert.notEqual(sampleReleaseImport().issues[0].summary, 'edited');
+});
+
+// ---- N1: provider role on the server (PR #11 review) ----
+
+const BROWSE_ONLY = ok({
+  permissions: {
+    BROWSE_PROJECTS: { havePermission: true },
+    EDIT_ISSUES: { havePermission: true },
+    SCHEDULE_ISSUES: { havePermission: true },
+    ADMINISTER_PROJECTS: { havePermission: false },
+  },
+});
+
+test('Browse Projects without the provider role is denied before any release data', async () => {
+  for (const run of [
+    (port: JiraReadPort) => importLiveRelease(port, CTX, '10100'),
+    (port: JiraReadPort) => listLiveReleases(port, CTX),
+  ]) {
+    const jira = fakeJira({ perms: BROWSE_ONLY });
+    const res = await run(jira.port);
+    assert.equal(res.state, 'denied');
+    if (res.state === 'denied') assert.equal(res.reason, 'not_provider');
+    assert.deepEqual(jira.calls, ['project SL', 'perms SL'], 'no version, versions, field or search call');
+  }
+  const unreported = fakeJira({ perms: ok({ permissions: { BROWSE_PROJECTS: { havePermission: true } } }) });
+  const res = await importLiveRelease(unreported.port, CTX, '10100');
+  assert.equal(res.state === 'denied' && res.reason, 'not_provider');
+});
+
+test('provider rule fails closed', () => {
+  assert.equal(isProvider({ BROWSE_PROJECTS: true, ADMINISTER_PROJECTS: true }), true);
+  assert.equal(isProvider({ BROWSE_PROJECTS: true, ADMINISTER_PROJECTS: false }), false);
+  assert.equal(isProvider({ BROWSE_PROJECTS: true, ADMINISTER_PROJECTS: null }), false);
+  assert.equal(isProvider({ BROWSE_PROJECTS: false, ADMINISTER_PROJECTS: true }), false);
+});
+
+const PAGE_CTX: ForgeContext = { accountId: 'runtime-user', cloudId: 'site-1', extension: { type: 'jira:projectPage', project: { key: 'SL' } } };
+
+test('a call from the portal module is denied in both modes without building the Jira port', async () => {
+  const portal: ForgeContext[] = [
+    { ...PAGE_CTX, extension: { type: 'jiraServiceManagement:portalRequestDetail', project: { key: 'SL' } } },
+    { ...PAGE_CTX, moduleKey: 'sela-client-request' },
+    { ...PAGE_CTX, extension: { type: 'jira:issuePanel', project: { key: 'SL' } } },
+  ];
+  for (const ctx of portal) {
+    for (const mode of ['live', 'sample']) {
+      let built = 0;
+      const deps = { livePort: () => { built++; return fakeJira({}).port; } };
+      const list = await handleListReleases({ mode }, ctx, deps);
+      const imp = await handleImportRelease({ mode, versionId: '10001' }, ctx, deps);
+      assert.equal(list.state === 'denied' && list.reason, 'wrong_module');
+      assert.equal(imp.state === 'denied' && imp.reason, 'wrong_module');
+      assert.equal(built, 0);
+    }
+  }
+});
+
+test('project page calls pass the module check with or without a module key', async () => {
+  for (const ctx of [PAGE_CTX, { ...PAGE_CTX, moduleKey: 'sela-release-import' }, { accountId: 'runtime-user', extension: { project: { key: 'SL' } } }]) {
+    const res = await handleImportRelease({ mode: 'sample', versionId: '10001' }, ctx, { livePort: () => fakeJira({}).port });
+    assert.equal(res.state, 'imported');
+  }
+  const denied = await handleListReleases({ mode: 'sample' }, { ...PAGE_CTX, extension: { type: 'jiraServiceManagement:portalRequestDetail' } }, { livePort: () => fakeJira({}).port });
+  assert.ok(denied.state === 'denied' && denied.message.includes('jiraServiceManagement:portalRequestDetail'), 'received module shown for diagnosis');
+});
+
+test('role, account and project sent in the payload are ignored', async () => {
+  const jira = fakeJira({ perms: BROWSE_ONLY });
+  const res = await handleImportRelease(
+    { mode: 'live', versionId: '10100', role: 'provider', accountId: 'admin-1', projectKey: 'OTHER', isProvider: true },
+    PAGE_CTX,
+    { livePort: () => jira.port },
+  );
+  assert.equal(res.state === 'denied' && res.reason, 'not_provider');
+  assert.deepEqual(jira.calls, ['project SL', 'perms SL'], 'project comes from the page context');
+
+  const allowed = fakeJira({ pages: [ok({ issues: [issue('SL-1')], isLast: true })] });
+  const ok2 = await handleImportRelease({ mode: 'live', versionId: '10100', accountId: 'spoofed' }, PAGE_CTX, {
+    livePort: () => allowed.port,
+    now: () => '2026-12-18T12:00:00.000Z',
+  });
+  assert.equal(ok2.state, 'imported');
+  if (ok2.state === 'imported') assert.deepEqual([ok2.data.actor.accountId, ok2.data.actor.role], ['runtime-user', 'provider']);
 });

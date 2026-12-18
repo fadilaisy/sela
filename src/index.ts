@@ -1,12 +1,13 @@
 // Forge resolver entry point (manifest.yml function "resolver").
 // SCRUM-91 wires the release import. Every Jira call uses api.asUser(), never
 // asApp(), so Jira enforces the acting user's own permissions (PRD §05, N1).
-// The project key comes from the page context, not from the caller's payload.
+// Request handling and the N1 checks (calling module, server account and
+// project, provider role) live in src/release/handlers.ts and src/access.
 // Operations not defined here are not available yet (other workstreams).
 import ResolverImport from '@forge/resolver';
 import { asUser, route, type Route } from '@forge/api';
-import { parseMode, releaseSourceFor } from './release/source.ts';
-import type { Failed, JiraReadPort, JiraResponse, LiveContext } from './release/types.ts';
+import { handleImportRelease, handleListReleases, type ForgeContext } from './release/handlers.ts';
+import type { JiraReadPort, JiraResponse } from './release/types.ts';
 
 // @forge/resolver is CommonJS with a default export. Bundlers differ on whether
 // the default import is the class or the module object, so accept both.
@@ -50,44 +51,15 @@ function asUserPort(): JiraReadPort {
 }
 
 /** accountId and installContext are set by the Forge runtime, not by the page. */
-interface ForgeContext {
-  accountId?: string;
-  cloudId?: string;
-  installContext?: string;
-  extension?: { project?: { key?: string } };
-}
-
-const invalid = (message: string): Failed => ({ state: 'failed', httpStatus: null, message });
-
-function liveContext(context: ForgeContext): LiveContext | null {
-  const projectKey = context.extension?.project?.key;
-  if (!projectKey || !context.accountId) return null;
-  return {
-    siteId: context.cloudId ?? context.installContext ?? 'unknown-site',
-    projectKey,
-    accountId: context.accountId,
-    now: () => new Date().toISOString(),
-  };
-}
-
 const resolver = new Resolver();
+const deps = { livePort: asUserPort };
 
-resolver.define('provider.listReleases', async ({ payload, context }: { payload: unknown; context: unknown }) => {
-  const mode = parseMode((payload as { mode?: unknown } | undefined)?.mode);
-  const ctx = liveContext(context as ForgeContext);
-  if (!mode) return invalid('mode must be "sample" or "live"');
-  if (!ctx) return invalid('Open Sela from a Jira project page');
-  return releaseSourceFor(mode, ctx, asUserPort).listReleases();
-});
+resolver.define('provider.listReleases', ({ payload, context }: { payload: unknown; context: unknown }) =>
+  handleListReleases(payload, context as ForgeContext, deps),
+);
 
-resolver.define('provider.importRelease', async ({ payload, context }: { payload: unknown; context: unknown }) => {
-  const p = (payload ?? {}) as { mode?: unknown; versionId?: unknown };
-  const mode = parseMode(p.mode);
-  const ctx = liveContext(context as ForgeContext);
-  if (!mode) return invalid('mode must be "sample" or "live"');
-  if (!ctx) return invalid('Open Sela from a Jira project page');
-  if (typeof p.versionId !== 'string') return invalid('versionId is required');
-  return releaseSourceFor(mode, ctx, asUserPort).importRelease(p.versionId);
-});
+resolver.define('provider.importRelease', ({ payload, context }: { payload: unknown; context: unknown }) =>
+  handleImportRelease(payload, context as ForgeContext, deps),
+);
 
 export const handler = resolver.getDefinitions();

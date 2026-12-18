@@ -18,11 +18,12 @@
       "observedAt": "2026-12-18T10:00:00.000Z",
       "actor": {
         "accountId": "example-provider",
+        "role": "provider",
         "permissions": {
           "BROWSE_PROJECTS": true,
           "EDIT_ISSUES": true,
           "SCHEDULE_ISSUES": true,
-          "ADMINISTER_PROJECTS": false
+          "ADMINISTER_PROJECTS": true
         }
       },
       "storyPointsFieldIds": [
@@ -143,9 +144,9 @@
   },
   "deniedExample": {
     "state": "denied",
-    "reason": "no_browse_permission",
+    "reason": "not_provider",
     "httpStatus": 200,
-    "message": "You do not have Browse Projects in SL"
+    "message": "Your account is not a Sela provider for SL"
   },
   "failedExample": {
     "state": "failed",
@@ -205,11 +206,12 @@
       "observedAt": "2026-12-15T09:00:00-05:00",
       "actor": {
         "accountId": "sample-provider-freelancer",
+        "role": "provider",
         "permissions": {
           "BROWSE_PROJECTS": true,
           "EDIT_ISSUES": true,
           "SCHEDULE_ISSUES": true,
-          "ADMINISTER_PROJECTS": false
+          "ADMINISTER_PROJECTS": true
         }
       },
       "storyPointsFieldIds": [],

@@ -20,6 +20,8 @@ import { invoke } from '@forge/bridge';
 
 const DENIAL_TEXT = {
   unauthenticated: 'Jira did not accept your sign-in for this read.',
+  wrong_module: 'Release import is only available from the Sela project page.',
+  not_provider: 'Your account is not a Sela provider for this project (it needs Administer Projects here).',
   project_not_visible: 'This project is hidden from your account.',
   no_browse_permission: 'Your account does not have Browse Projects in this project.',
   release_not_visible: 'This release is hidden from your account.',

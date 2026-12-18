@@ -6,7 +6,8 @@ import type { ImportedIssue, ReleaseImport, ReleaseImportResult, ReleaseListResu
 
 const SAMPLE_ACTOR = {
   accountId: 'sample-provider-freelancer',
-  permissions: { BROWSE_PROJECTS: true, EDIT_ISSUES: true, SCHEDULE_ISSUES: true, ADMINISTER_PROJECTS: false },
+  role: 'provider' as const,
+  permissions: { BROWSE_PROJECTS: true, EDIT_ISSUES: true, SCHEDULE_ISSUES: true, ADMINISTER_PROJECTS: true },
 };
 
 /** Total of the per-skill hours; unknown if any skill is unknown or there is no entry. */

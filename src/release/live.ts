@@ -22,6 +22,7 @@ import type {
   StatusCategory,
 } from './types.ts';
 import { PROJECT_PERMISSIONS } from './types.ts';
+import { isProvider } from '../access/provider.ts';
 
 export const PAGE_SIZE = 100;
 /** Hard stop so a bad token can never loop forever (100 x 100 issues). */
@@ -57,7 +58,11 @@ interface ProjectAccess {
   actor: ActorAccess;
 }
 
-/** Project visible and Browse Projects granted to the acting user. Fails closed. */
+/**
+ * Project visible, Browse Projects granted, and the acting user is a Sela
+ * provider for this project (N1, src/access/provider.ts). Fails closed. Runs
+ * before any release or issue data is read, for both list and import.
+ */
 export async function checkProjectAccess(
   port: JiraReadPort,
   projectKey: string,
@@ -85,10 +90,13 @@ export async function checkProjectAccess(
   if (permissions.BROWSE_PROJECTS !== true) {
     return denied('no_browse_permission', perm.status, `You do not have Browse Projects in ${projectKey}`);
   }
+  if (!isProvider(permissions)) {
+    return denied('not_provider', perm.status, `Your account is not a Sela provider for ${projectKey}`);
+  }
   return {
     ok: true,
     project: { id, key, name: str(body.name) ?? key },
-    actor: { accountId, permissions },
+    actor: { accountId, role: 'provider', permissions },
   };
 }
 

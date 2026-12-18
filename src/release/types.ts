@@ -55,9 +55,14 @@ export interface ImportedIssue {
 export const PROJECT_PERMISSIONS = ['BROWSE_PROJECTS', 'EDIT_ISSUES', 'SCHEDULE_ISSUES', 'ADMINISTER_PROJECTS'] as const;
 export type ProjectPermission = (typeof PROJECT_PERMISSIONS)[number];
 
-/** The acting user's project permissions as Jira reports them; null = not reported. */
+/**
+ * The acting user, resolved on the server: Forge runtime account id, provider
+ * role from src/access/provider.ts, and project permissions as Jira reports
+ * them (null = not reported).
+ */
 export interface ActorAccess {
   accountId: string;
+  role: 'provider';
   permissions: Record<ProjectPermission, boolean | null>;
 }
 
@@ -92,8 +97,10 @@ export interface ReleaseImport {
 
 export type DenialReason =
   | 'unauthenticated'
+  | 'wrong_module'
   | 'project_not_visible'
   | 'no_browse_permission'
+  | 'not_provider'
   | 'release_not_visible'
   | 'release_not_in_project';
 
