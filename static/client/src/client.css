@@ -1,0 +1,368 @@
+/* Client portal screens. Shared layout lives in static/ui/layout.css. Stage colour
+   only in the stepper number, selected choices, focus ring and data marks (PILOT);
+   pending uses the stage-4 tint, never the success colour (SPEC). Works from 360px. */
+
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Status pills */
+.sela-pill--pending {
+  background: var(--sela-confirm-tint);
+  color: var(--sela-confirm-d2);
+}
+.sela-pill--decision {
+  background: var(--sela-offer-tint);
+  color: var(--sela-offer-d2);
+}
+
+/* C1 offer card */
+.sela-offer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.sela-offer-head > .sela-facts {
+  flex: 1 1 280px;
+  max-width: 480px;
+}
+.sela-offer-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sela-offer-price__amount {
+  font-size: 32px;
+  line-height: 40px;
+}
+.sela-lead {
+  font-size: 15px;
+  line-height: 24px;
+  max-width: 70ch;
+}
+.sela-stack--tight {
+  gap: 8px;
+}
+
+/* Waiting progress */
+.sela-steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--sela-muted);
+}
+.sela-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.sela-steps .is-done {
+  color: var(--sela-charcoal);
+}
+.sela-steps .is-current {
+  color: var(--sela-ink);
+  font-weight: 500;
+}
+.sela-dot--hollow {
+  background: var(--sela-surface);
+  border: 1.5px solid var(--sela-slate);
+}
+
+/* Protected wishlist */
+.sela-chips--plain li {
+  padding: 0;
+  background: none;
+}
+.sela-protected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--sela-radius);
+  background: var(--sela-surface);
+  border: 1px solid var(--sela-hairline-strong);
+  color: var(--sela-ink);
+}
+
+/* Current plan list */
+.sela-plan {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 24px;
+}
+.sela-plan li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(26, 29, 41, 0.08);
+}
+.sela-plan__name {
+  font-weight: 500;
+}
+
+/* C2 option cards */
+.sela-radio-cards {
+  display: grid;
+  gap: 12px;
+}
+.sela-radio-cards.sela-compare {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.sela-radio-list {
+  grid-template-columns: 1fr;
+}
+.sela-radio-cards .sela-choice {
+  min-height: var(--sela-target);
+}
+.sela-option-price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.sela-kept-line {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.sela-warn-text {
+  color: var(--sela-warning);
+  font-weight: 500;
+}
+
+/* C2 feature table */
+.sela-compare-table {
+  display: flex;
+  flex-direction: column;
+}
+.sela-compare-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.4fr) minmax(96px, 1fr) minmax(112px, 1fr) minmax(120px, auto);
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 24px;
+  border-top: 1px solid rgba(26, 29, 41, 0.08);
+}
+.sela-compare-row--head {
+  font-size: 12px;
+  color: var(--sela-muted);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sela-compare-row.is-added {
+  background: var(--stage-tint);
+}
+.sela-compare-row__name {
+  font-weight: 500;
+  min-width: 0;
+}
+.sela-compare-row__lock {
+  display: flex;
+  justify-content: flex-end;
+}
+.sela-tag {
+  display: inline-flex;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--sela-radius-sm);
+  background: var(--sela-sunken);
+  color: var(--sela-muted);
+}
+.sela-tag--launch {
+  background: var(--stage-tint);
+  color: var(--stage-d2);
+}
+.sela-tag--later {
+  background: var(--sela-warning-bg);
+  color: var(--sela-warning);
+}
+@media (max-width: 600px) {
+  .sela-compare-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 16px;
+  }
+  .sela-compare-row--head {
+    display: none;
+  }
+  .sela-compare-row__name {
+    grid-column: 1;
+  }
+  .sela-compare-row__lock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .sela-compare-row > [role='cell']:nth-child(2)::before {
+    content: 'Now ';
+    color: var(--sela-muted);
+    font-size: 12px;
+  }
+  .sela-compare-row > [role='cell']:nth-child(3)::before {
+    content: 'With offer ';
+    color: var(--sela-muted);
+    font-size: 12px;
+  }
+}
+
+/* Forms */
+.sela-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sela-textarea {
+  width: 100%;
+  max-width: 640px;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--sela-hairline-strong);
+  border-radius: var(--sela-radius);
+  background: var(--sela-surface);
+  color: var(--sela-ink);
+  resize: vertical;
+}
+.sela-textarea[aria-invalid='true'] {
+  border-color: var(--sela-danger);
+}
+.sela-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: var(--sela-target);
+  color: var(--stage-d1);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* C3 summary and consent */
+.sela-summary {
+  display: flex;
+  flex-direction: column;
+}
+.sela-summary > div {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(26, 29, 41, 0.08);
+}
+.sela-summary dt {
+  color: var(--sela-muted);
+}
+.sela-summary dd {
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .sela-summary > div {
+    grid-template-columns: 1fr;
+  }
+}
+.sela-bullets {
+  padding-left: 18px;
+  font-weight: 400;
+}
+.sela-consent {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: var(--sela-target);
+  padding: 15px 19px;
+  border-radius: var(--sela-radius-card);
+  border: 1px solid var(--stage-line);
+  background: var(--stage-tint);
+  cursor: pointer;
+}
+.sela-consent:has(input:checked) {
+  background: var(--sela-surface);
+  border: 2px solid var(--stage-d2);
+  padding: 14px 18px;
+}
+.sela-consent input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--stage-d2);
+}
+.sela-next {
+  list-style: none;
+  padding: 0;
+  counter-reset: next;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sela-next li {
+  counter-increment: next;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 2px 12px;
+}
+.sela-next li::before {
+  content: counter(next);
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--sela-silver);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--sela-charcoal);
+}
+.sela-next__title {
+  font-weight: 500;
+}
+
+/* C4 provider progress */
+.sela-progress-steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sela-progress-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.sela-progress-step__dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: none;
+  border: 2px dashed var(--sela-silver);
+  background: var(--sela-surface);
+}
+.sela-progress-step.is-busy .sela-progress-step__dot {
+  border: 2px solid var(--sela-confirm-d1);
+  background: var(--sela-confirm-tint);
+}
+.sela-progress-step.is-done .sela-progress-step__dot {
+  border: 2px solid var(--sela-charcoal);
+  background: var(--sela-charcoal);
+  box-shadow: inset 0 0 0 4px var(--sela-surface);
+}
+.sela-progress-step__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sela-progress-step__title {
+  font-weight: 500;
+}
+.sela-progress-step.is-busy .sela-meta {
+  color: var(--sela-confirm-d2);
+  font-weight: 500;
+}
