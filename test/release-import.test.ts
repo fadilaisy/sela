@@ -134,6 +134,25 @@ test('a page without isLast but with no token ends the read; a repeated token fa
   assert.ok(MAX_PAGES >= 10);
 });
 
+test('an explicitly incomplete page cannot report a successful release import', async () => {
+  const jira = fakeJira({ pages: [ok({ issues: [issue('SL-1')], isLast: false })] });
+  const res = await importLiveRelease(jira.port, CTX, '10100');
+  assert.equal(res.state, 'failed');
+});
+
+test('malformed and repeated rows cannot silently produce a misleading import', async () => {
+  for (const rows of [[issue('SL-1'), { key: 'SL-2' }], [issue('SL-1'), issue('SL-1')]]) {
+    const jira = fakeJira({ pages: [ok({ issues: rows, isLast: true })] });
+    assert.equal((await importLiveRelease(jira.port, CTX, '10100')).state, 'failed');
+  }
+});
+
+test('a version response must match the selected release before searching', async () => {
+  const jira = fakeJira({ version: ok({ id: '10101', name: 'Next', projectId: 10000 }) });
+  assert.equal((await importLiveRelease(jira.port, CTX, '10100')).state, 'failed');
+  assert.equal(jira.searches.length, 0);
+});
+
 test('missing estimates stay unknown (null + flag); a real 0 stays 0', async () => {
   const jira = fakeJira({
     pages: [

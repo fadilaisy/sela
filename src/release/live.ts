@@ -69,7 +69,7 @@ export async function checkProjectAccess(
   const body = isObj(p.body) ? p.body : {};
   const id = str(body.id);
   const key = str(body.key);
-  if (!id || !key) return failed(p.status, `Jira returned no id for project ${projectKey}`);
+  if (!id || !/^\d+$/.test(id) || !key) return failed(p.status, `Jira returned no id for project ${projectKey}`);
 
   const perm = await port.getMyPermissions(projectKey, PROJECT_PERMISSIONS);
   const permErr = classify(perm, 'project_not_visible', `your permissions in ${projectKey}`);
@@ -240,7 +240,7 @@ export async function importLiveRelease(
   if (vErr) return vErr;
   const version = isObj(v.body) ? v.body : {};
   const release = toReleaseOption(version);
-  if (!release) return failed(v.status, `Jira returned no release ${versionId}`);
+  if (!release || release.id !== versionId) return failed(v.status, `Jira did not return the requested release ${versionId}`);
   if (str(version.projectId) !== project.id) {
     return denied('release_not_in_project', v.status, `Release ${release.name} is not in project ${project.key}`);
   }
@@ -251,6 +251,7 @@ export async function importLiveRelease(
 
   const issues: ImportedIssue[] = [];
   const seenTokens = new Set<string>();
+  const seenIssues = new Set<string>();
   let nextPageToken: string | undefined;
   let pagesRead = 0;
   for (;;) {
@@ -270,10 +271,17 @@ export async function importLiveRelease(
     pagesRead++;
     for (const raw of body.issues) {
       const issue = isObj(raw) ? toIssue(raw, storyPointsFieldIds) : null;
-      if (issue) issues.push(issue);
+      if (!issue) return failed(res.status, 'Jira returned an issue without an id or key');
+      if (seenIssues.has(issue.issueId)) return failed(res.status, 'Jira returned the same issue on multiple rows');
+      seenIssues.add(issue.issueId);
+      issues.push(issue);
     }
-    const token = str(body.nextPageToken);
-    if (body.isLast === true || !token) break;
+    const token = typeof body.nextPageToken === 'string' ? body.nextPageToken.trim() : '';
+    if (body.isLast === true) break;
+    if (!token) {
+      if (body.isLast === false) return failed(res.status, 'Jira reported more issues without a page token');
+      break;
+    }
     if (seenTokens.has(token)) return failed(res.status, 'Jira repeated a page token');
     seenTokens.add(token);
     nextPageToken = token;
