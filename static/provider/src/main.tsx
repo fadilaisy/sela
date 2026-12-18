@@ -11,12 +11,25 @@ import './provider.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClientForPage } from '../../ui/data/index.ts';
+import { SampleResetContext } from '../../ui/primitives/index.ts';
 import { App } from './App.tsx';
 
 const client = createClientForPage(window.location.search);
+const shared = client.sample?.shared ? client.sample : null;
+// Shared sample (SCRUM-92): a reset in either tab starts both apps again.
+shared?.subscribe?.((kind) => {
+  if (kind === 'reset') window.location.reload();
+});
+const reset = shared?.reset
+  ? () => {
+      void shared.reset!().then(() => window.location.reload());
+    }
+  : null;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App client={client} />
+    <SampleResetContext.Provider value={reset}>
+      <App client={client} />
+    </SampleResetContext.Provider>
   </StrictMode>,
 );
