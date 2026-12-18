@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client ask for a new offer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1D29}
+a:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid #1F6F78;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:8px;background:#1A1D29;color:#fff;text-decoration:none;font-weight:500;transition:background-color .15s cubic-bezier(.2,0,0,1)}
+.btn:hover{background:#3D3F4A;color:#fff}
+.opt{transition:background-color .15s cubic-bezier(.2,0,0,1)}
+.opt[data-on="false"]:hover{background:#F3F4F6 !important}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; font-size: 14px; line-height: 20px; padding: 32px clamp(16px, 3vw, 40px) 48px; box-sizing: border-box">
+<div style="max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="C2.dc.html" style="font-size: 13px; color: #5E6470; text-decoration: none; width: fit-content">Atlas help center / Google sign-in request</a>
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600">Ask for a new offer</h1>
+<p style="margin: 0; color: #3D3F4A">Your provider gets this and searches again with your choices locked in</p>
+</div>
+<nav aria-label="Stage">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px">
+<li><a href="C1.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #3D3F4A; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3D3F4A" stroke-width="2.5"><path d="M5 12l5 5 9-10"/></svg></span>Request</a></li>
+<li><a href="C2.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #3D3F4A; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3D3F4A" stroke-width="2.5"><path d="M5 12l5 5 9-10"/></svg></span>Compare</a></li>
+<li><span aria-current="step" style="display: inline-flex; gap: 8px; align-items: center; color: #1A1D29; font-weight: 500"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #165359; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 600">3</span>Accept</span></li>
+<li><a href="C4.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #5E6470; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center; font-size: 11px">4</span>Result</a></li>
+</ol>
+</nav>
+</header>
+
+<section style="background: #FFFFFF; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); display: flex; flex-direction: column">
+<div style="padding: 24px; display: flex; gap: 16px; border-bottom: 1px solid rgba(26,29,41,0.08)">
+<span aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 50%; background: #ECEDF0; color: #3D3F4A; display: grid; place-items: center; font-size: 12px; font-weight: 500">1</span>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Keep in the Dec 23 launch</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{kept}}" as="k" hint-placeholder-count="2">
+<span style="display: inline-flex; gap: 8px; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 8px; background: #F3F4F6; border: 1px solid rgba(26,29,41,0.10); color: #1A1D29"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6470" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{k}}</span>
+</sc-for>
+</div>
+</div>
+</div>
+
+<fieldset aria-labelledby="pref-h" style="margin: 0; padding: 24px; border: 0; border-bottom: 1px solid rgba(26,29,41,0.08); display: flex; gap: 16px">
+<span aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 50%; background: #ECEDF0; color: #3D3F4A; display: grid; place-items: center; font-size: 12px; font-weight: 500">2</span>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1">
+<h2 id="pref-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">If it can't all fit by Dec 23</h2>
+<sc-for list="{{prefs}}" as="p" hint-placeholder-count="2">
+<label class="opt" data-on="{{p.onStr}}" style="{{p.box}}">
+<input type="radio" name="pref" checked="{{p.on}}" onChange="{{p.pick}}" style="width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: #165359">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{p.t}}</span><span style="font-size: 13px; color: #3D3F4A">{{p.d}}</span></span>
+</label>
+</sc-for>
+</div>
+</fieldset>
+
+<div style="padding: 24px; display: flex; gap: 16px">
+<span aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 50%; background: #ECEDF0; color: #3D3F4A; display: grid; place-items: center; font-size: 12px; font-weight: 500">3</span>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1">
+<label for="note" style="font-size: 15px; line-height: 24px; font-weight: 600">Note for your provider <span style="font-weight: 400; font-size: 14px; color: #5E6470">optional</span></label>
+<textarea id="note" rows="3" style="font: inherit; color: #1A1D29; padding: 12px; border-radius: 8px; border: 1px solid #7D8491; resize: vertical">Our support team uses Saved filters every day, so it needs to ship with the launch.</textarea>
+</div>
+</div>
+</section>
+
+<div style="display: flex; gap: 12px; align-items: flex-start; font-size: 13px; color: #3D3F4A; padding: 12px 16px; border-radius: 8px; background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6470" stroke-width="1.75" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+<span>Sending this closes the current $200 offer. You'll get a new one to review.</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end">
+<a href="C2.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; color: #1A1D29; text-decoration: none; font-weight: 500">Cancel</a>
+<a href="PCounter.dc.html" class="btn">Send to provider</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pref = (this.state && this.state.pref) || 'date';
+    const opts = [
+      { id: 'date', t: 'Move the date, keep these features', d: 'A later delivery is fine if Saved filters stays' },
+      { id: 'scope', t: 'Keep Dec 23, show me what else could move', d: 'I’d rather lose other features than the date' }
+    ];
+    return {
+      kept: ['Saved filters', 'Payment audit'],
+      prefs: opts.map((o) => {
+        const on = o.id === pref;
+        return {
+          t: o.t, d: o.d, on, onStr: on ? 'true' : 'false',
+          pick: () => this.setState({ pref: o.id }),
+          box: 'display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px; cursor: pointer; ' +
+            (on ? 'background: #E5F1F2; box-shadow: inset 0 0 0 2px #165359' : 'background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(26,29,41,0.16)')
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

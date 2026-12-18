@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client request detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4A4F8C}a:hover{color:#353A6E}
+a:focus-visible,button:focus-visible{outline:2px solid #4A4F8C;outline-offset:2px}
+.ondark,.ondark:hover{color:#fff}
+.ondark:focus-visible{outline-color:#fff}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:8px;background:#4A4F8C;color:#fff;text-decoration:none;font-weight:500}
+.btn:hover{background:#353A6E;color:#fff}
+.stg{list-style:none;margin:0 auto;padding:0;max-width:1120px;display:flex;flex-wrap:wrap}
+.stg li{flex:1 1 160px;min-width:160px;display:flex}
+.seg{flex:1;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;box-sizing:border-box;font-size:13px;font-weight:500;text-decoration:none}
+a.seg:hover{background:#F3F4F6}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;box-sizing:border-box}
+.sq{width:8px;height:8px;border-radius:2px;background:#4A4F8C;flex:none}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; font-size: 14px; line-height: 20px">
+<div style="background: #1A1D29; color: #fff; padding: 0 clamp(16px, 3vw, 40px)">
+<div style="max-width: 1120px; margin: 0 auto; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px">
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="font-weight: 600; font-size: 15px">Sela</span><span style="font-size: 13px; color: #B1B2B5">Atlas help center</span></div>
+<span style="font-size: 13px; color: #B1B2B5">Client · Maya</span>
+</div>
+</div>
+<nav aria-label="Stage" style="background: #FFFFFF; border-bottom: 1px solid rgba(26,29,41,0.10)">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap">
+<li style="flex: 1 1 160px; min-width: 160px; display: flex; background: #23264A"><span aria-current="step" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #FFFFFF; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex: none"></span>1 Request</span></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C2.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>2 Compare</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C3.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>3 Accept</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C4.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>4 Result</a></li>
+</ol>
+</nav>
+<div style="padding: 32px clamp(16px, 3vw, 40px) 48px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<header style="background: #23264A; color: #fff; border-radius: 16px; padding: 24px clamp(20px, 3vw, 32px); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: rgba(255,255,255,0.72)">My requests / Change to launch</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; color: #fff">Google sign-in</h1>
+<span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,0.12); color: #fff">Offer waiting for you</span>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<section style="background: #fff; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); box-shadow: 0 1px 2px rgba(26,29,41,0.06); padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #4A4F8C; font-weight: 600; display: inline-flex; gap: 8px; align-items: center"><span class="sq"></span>New offer · Dec 19</span>
+<span style="font-size: 40px; line-height: 48px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; color: #4A4F8C">$200</span>
+<span style="font-size: 13px; color: #3D3F4A">added to your fixed price</span>
+</div>
+<div style="display: flex; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6470">Delivered</span><span style="font-size: 16px; font-weight: 600">Dec 23</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5E6470">Answer by</span><span style="font-size: 16px; font-weight: 600">Dec 20</span></div>
+</div>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 24px">Google sign-in joins the Dec 23 launch. To make room, five features move to the next release. Payment audit stays, as you asked.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="C2.dc.html" class="btn">Compare with your current plan</a>
+<span style="font-size: 13px; color: #5E6470">Replaces the Dec 18 offer, which no longer fits the schedule</span>
+</div>
+</section>
+
+<section style="background: #fff; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #4A4F8C; display: flex; gap: 8px; align-items: center"><span class="sq"></span>Your current plan</h2>
+<span style="font-size: 13px; color: #3D3F4A">Launch Dec 23 · fixed price</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 24px">
+<sc-for list="{{milestones}}" as="m" hint-placeholder-count="7">
+<div style="display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(26,29,41,0.08)">
+<span style="font-weight: 500">{{m.name}}</span>
+<span style="font-size: 12px; color: #3D3F4A">{{m.status}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #fff; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #4A4F8C; display: flex; gap: 8px; align-items: center"><span class="sq"></span>Your request</h2>
+<p style="margin: 0; color: #3D3F4A">Add Google sign-in by Dec 23 and keep our budget. Payment audit has to stay.</p>
+<div style="display: flex; gap: 8px; align-items: center; font-size: 13px; width: fit-content; padding: 4px 10px; border-radius: 8px; background: #EEEFF7; border: 1px solid #CFD1E8; color: #353A6E; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#353A6E" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>Protected: Payment audit</span></div>
+<a href="CWithdraw.dc.html" style="font-size: 13px; width: fit-content; color: #A3352B">Withdraw request</a>
+</section>
+<section style="background: #fff; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #4A4F8C; display: flex; gap: 8px; align-items: center"><span class="sq"></span>Activity</h2>
+<sc-for list="{{activity}}" as="a" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; font-size: 13px"><span style="flex: 0 0 48px; color: #5E6470">{{a.when}}</span><span>{{a.what}}</span></div>
+</sc-for>
+</section>
+</aside>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Saved filters', 'Usage insights', 'Team avatars', 'Bulk import', 'Custom themes', 'Email digests', 'Payment audit'];
+    return {
+      milestones: names.map((name) => ({ name, status: 'In progress' })),
+      activity: [
+        { when: 'Dec 19', what: 'New offer, replaces Dec 18' },
+        { when: 'Dec 18', what: 'First offer, now replaced' },
+        { when: 'Dec 15', what: 'You sent the request' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client request waiting for an offer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4A4F8C}a:hover{color:#353A6E}
+a:focus-visible{outline:2px solid #4A4F8C;outline-offset:2px}
+.stg{list-style:none;margin:0 auto;padding:0;max-width:1120px;display:flex;flex-wrap:wrap}
+.stg li{flex:1 1 160px;min-width:160px;display:flex}
+.seg{flex:1;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;box-sizing:border-box;font-size:13px;font-weight:500;text-decoration:none}
+a.seg:hover{background:#F3F4F6}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;box-sizing:border-box}
+.sq{width:8px;height:8px;border-radius:2px;background:#4A4F8C;flex:none}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; font-size: 14px; line-height: 20px">
+<div style="background: #1A1D29; color: #fff; padding: 0 clamp(16px, 3vw, 40px)">
+<div style="max-width: 1120px; margin: 0 auto; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px">
+<div style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="font-weight: 600; font-size: 15px">Sela</span><span style="font-size: 13px; color: #B1B2B5">Atlas help center</span></div>
+<span style="font-size: 13px; color: #B1B2B5">Client · Maya</span>
+</div>
+</div>
+<nav aria-label="Stage" style="background: #FFFFFF; border-bottom: 1px solid rgba(26,29,41,0.10)">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap">
+<li style="flex: 1 1 160px; min-width: 160px; display: flex; background: #23264A"><span aria-current="step" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #FFFFFF; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex: none"></span>1 Request</span></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C2.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>2 Compare</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C3.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>3 Accept</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C4.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>4 Result</a></li>
+</ol>
+</nav>
+<div style="padding: 32px clamp(16px, 3vw, 40px) 48px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<header style="background: #23264A; color: #fff; border-radius: 16px; padding: 24px clamp(20px, 3vw, 32px); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: rgba(255,255,255,0.72)">My requests / Change to launch</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em; color: #fff">Google sign-in</h1>
+<span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,0.12); color: #fff">With your provider</span>
+</div>
+</header>
+
+<section style="background: #fff; border-radius: 12px; border: 1px dashed #CFD1E8; padding: 32px 28px; display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: center">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: #4A4F8C">No offer yet</h2>
+<p style="margin: 0; color: #3D3F4A; font-size: 15px; line-height: 24px">Your provider is working out what adding Google sign-in would move. You'll get an offer here with the price and delivery date, and an email when it arrives.</p>
+</div>
+<ol style="flex: 1 1 280px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; gap: 12px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 50%; background: #4A4F8C; flex: none"></span><span>Request sent · Dec 15, 9:30</span></li>
+<li style="display: flex; gap: 12px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 50%; border: 2px solid #353A6E; background: #EEEFF7; box-sizing: border-box; flex: none"></span><span style="font-weight: 600; color: #353A6E">Provider is estimating</span></li>
+<li style="display: flex; gap: 12px; align-items: center; color: #5E6470"><span style="width: 12px; height: 12px; border-radius: 50%; border: 2px dashed #B1B2B5; box-sizing: border-box; flex: none"></span><span>Offer for you to review</span></li>
+</ol>
+</section>
+
+<section style="background: #fff; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #4A4F8C; display: flex; gap: 8px; align-items: center"><span class="sq"></span>Your request</h2>
+<p style="margin: 0; color: #3D3F4A">Add Google sign-in by Dec 23 and keep our budget. Payment audit has to stay.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px">
+<span>Wanted by <b style="font-weight: 600">Dec 23</b></span>
+<span>Protected: <b style="font-weight: 600">Payment audit</b></span>
+<a href="CWithdraw.dc.html" style="margin-left: auto; color: #A3352B">Withdraw request</a>
+</div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
