@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9A5A1F}a:hover{color:#74431A}
+a:focus-visible{outline:2px solid #9A5A1F;outline-offset:2px}
+.sela-seg:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; box-sizing: border-box; font-size: 14px; line-height: 20px">
+
+<header style="background: #1A1D29; color: #FFFFFF">
+<div style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; min-height: 48px; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 12px; align-items: center">
+<span style="display: inline-flex; gap: 8px; align-items: center; font-weight: 600; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M7 7v10M17 7v10"></path></svg>Sela</span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 13px; color: #B1B2B5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Atlas help center</span>
+<span style="flex: none; font-size: 12px; color: #B1B2B5; white-space: nowrap">Client · Maya</span>
+</div>
+</header>
+
+<nav aria-label="Stage" style="background: #FFFFFF; border-bottom: 1px solid rgba(26,29,41,0.10)">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap">
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C1.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #4A4F8C; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #4A4F8C; flex: none"></span>1 Request</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C2.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #2F62B0; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2F62B0; flex: none"></span>2 Compare</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="C3.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #1F6F78; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1F6F78; flex: none"></span>3 Accept</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex; background: #4B2B11"><span aria-current="step" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #FFFFFF; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex: none"></span>4 Result</span></li>
+</ol>
+</nav>
+
+<div style="padding: 24px clamp(16px, 3vw, 40px) 48px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<header style="background: #4B2B11; color: #FFFFFF; border-radius: 16px; padding: clamp(20px, 3vw, 24px) clamp(20px, 3vw, 32px); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: rgba(255,255,255,0.72)">My requests / Google sign-in</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.01em">{{title}}</h1>
+<span style="{{pill}}">{{pillText}}</span>
+</div>
+<span style="color: rgba(255,255,255,0.72)">{{sub}}</span>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); box-shadow: 0 1px 2px rgba(26,29,41,0.06); padding: 24px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 20px; font-size: 16px; line-height: 24px; font-weight: 600; color: #9A5A1F; display: flex; gap: 8px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #9A5A1F; flex: none"></span>Progress</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<li style="display: flex; gap: 16px">
+<span style="display: flex; flex-direction: column; align-items: center; flex: none; width: 20px">
+<span style="{{s.dot}}"></span>
+<span style="{{s.line}}"></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 20px">
+<span style="font-weight: 500">{{s.t}}</span>
+<span style="{{s.dStyle}}">{{s.d}}</span>
+</span>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section style="flex: 999 1 480px; min-width: 0; background: #FFFFFF; border-radius: 12px; border: 1px solid rgba(26,29,41,0.10); box-shadow: 0 1px 2px rgba(26,29,41,0.06); padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #9A5A1F; display: flex; gap: 8px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #9A5A1F; flex: none"></span>{{planTitle}}</h2>
+<span style="font-size: 13px; color: #3D3F4A">Fixed price <span style="font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums">+$200</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: #F8EFE5; border: 1px solid #E8D2B6">
+<span style="font-size: 12px; color: #74431A; font-weight: 600">Dec 23 launch</span>
+<sc-for list="{{launch}}" as="f" hint-placeholder-count="3"><span style="{{f.style}}">{{f.name}}</span></sc-for>
+</div>
+<div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: #F3F4F6; border: 1px solid rgba(26,29,41,0.10)">
+<span style="font-size: 12px; color: #3D3F4A; font-weight: 600">Next release</span>
+<sc-for list="{{later}}" as="f" hint-placeholder-count="5"><span>{{f}}</span></sc-for>
+</div>
+</div>
+<span style="font-size: 13px; color: #5E6470">{{footnote}}</span>
+</section>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["verified","pending"],"default":"verified"},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const done = (this.props.stage ?? 'verified') === 'verified';
+    const green = 'width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; flex: none; background: #2E6B4F; box-shadow: inset 0 0 0 5px #E6F2EB; border: 1px solid #2E6B4F';
+    const hollow = 'width: 20px; height: 20px; border-radius: 50%; flex: none; box-sizing: border-box; border: 2px dashed #B1B2B5; background: #FFFFFF';
+    const busy = 'width: 20px; height: 20px; border-radius: 50%; flex: none; box-sizing: border-box; border: 2px solid #9A5A1F; background: #F8EFE5';
+    const line = (on) => 'width: 2px; flex: 1; min-height: 20px; background: ' + (on ? '#2E6B4F' : '#ECEDF0');
+    const muted = 'font-size: 13px; color: #3D3F4A';
+    const steps = [
+      { t: 'You accepted', d: 'Dec 19, 14:10', dot: green, line: line(true), dStyle: muted },
+      { t: 'Your provider confirmed', d: 'Dec 19, 14:20', dot: green, line: line(true), dStyle: muted },
+      { t: 'Plan updated', d: done ? 'Dec 19, 14:21' : 'Updating now. Not confirmed yet', dot: done ? green : busy, line: line(done), dStyle: done ? muted : 'font-size: 13px; color: #9A5A1F; font-weight: 500' },
+      { t: 'Checked', d: done ? 'Every change read back and matches' : 'Waiting for the update', dot: done ? green : hollow, line: 'display: none', dStyle: muted }
+    ];
+    const launch = ['Google sign-in', 'Custom themes', 'Payment audit'].map((name) => ({
+      name, style: name === 'Google sign-in' ? 'font-weight: 600; color: #74431A' : ''
+    }));
+    return {
+      title: done ? 'Google sign-in is in the Dec 23 launch' : 'Updating your plan',
+      sub: done ? 'Checked Dec 19, 14:22. Your plan below is the one now in effect.' : 'Your provider confirmed. The changes are going in now.',
+      pill: 'font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; ' + (done ? 'background: #E6F2EB; color: #2E6B4F' : 'background: #F8EFE5; color: #74431A'),
+      pillText: done ? 'Done' : 'In progress',
+      steps, launch,
+      later: ['Saved filters', 'Usage insights', 'Team avatars', 'Bulk import', 'Email digests'],
+      planTitle: done ? 'Your plan now' : 'Your plan once updated',
+      footnote: done ? 'This replaces your previous plan.' : 'Your previous plan stays in effect until every change is checked.'
+    };
+  }
+}
+</script>
+</body>
+</html>

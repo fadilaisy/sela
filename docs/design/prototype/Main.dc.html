@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sela what-if workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1A1D29}
+button,a,input{transition:background-color .15s cubic-bezier(.2,0,0,1),border-color .15s cubic-bezier(.2,0,0,1),color .15s cubic-bezier(.2,0,0,1),box-shadow .15s cubic-bezier(.2,0,0,1)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #2F62B0;outline-offset:2px}
+.sela-choice[aria-pressed="false"]:hover:not([disabled]){background:#F3F4F6 !important}
+.sela-seg[aria-pressed="false"]:hover{color:#1A1D29 !important}
+.sela-primary:hover{background:#3D3F4A !important}
+.sela-secondary:hover:not([disabled]){background:#F3F4F6 !important}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; box-sizing: border-box; padding: 32px clamp(16px, 3vw, 40px) 48px; font-size: 14px; line-height: 20px">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; flex-direction: column; gap: 16px; padding-bottom: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 320px; min-width: 0">
+<div style="font-size: 13px; color: #5E6470">Sela · Atlas / Launch Dec 23</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600">Google sign-in request</h1>
+<span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: #ECEDF0; color: #3D3F4A">Negotiating</span>
+</div>
+<div style="color: #3D3F4A">Maya wants it by Dec 23 and needs Payment audit to stay · <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-variant-numeric: tabular-nums">16 backend + 8 frontend h</span></div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<a href="#history" class="sela-secondary" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(26,29,41,0.16); background: #FFFFFF; color: #1A1D29; text-decoration: none; font-weight: 500">Rewind</a>
+<a href="P3.dc.html" class="sela-primary" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; background: #1A1D29; color: #FFFFFF; text-decoration: none; font-weight: 500">Review and publish {{selectedShort}}</a>
+</div>
+</div>
+<nav aria-label="Stage">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px">
+<li><a href="P1.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #3D3F4A; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3D3F4A" stroke-width="2.5"><path d="M5 12l5 5 9-10"/></svg></span>Request</a></li>
+<li><span aria-current="step" style="display: inline-flex; gap: 8px; align-items: center; color: #1A1D29; font-weight: 500"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #1F4886; color: #FFFFFF; display: grid; place-items: center; font-size: 11px; font-weight: 600">2</span>What-if</span></li>
+<li><a href="P3.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #5E6470; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center; font-size: 11px">3</span>Offer</a></li>
+<li><a href="P4.dc.html" style="display: inline-flex; gap: 8px; align-items: center; color: #5E6470; text-decoration: none"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; border: 1px solid #B1B2B5; box-sizing: border-box; display: grid; place-items: center; font-size: 11px">4</span>Confirm</a></li>
+</ol>
+</nav>
+</header>
+
+<section style="background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Release timeline</h2>
+<span style="font-size: 12px; color: #5E6470">Sample data · a forecast, nothing changes in Jira until Maya accepts and you confirm</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); border-bottom: 1px solid rgba(26,29,41,0.16)">
+<sc-for list="{{ruler}}" as="c" hint-placeholder-count="9">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px; border-left: 1px solid rgba(26,29,41,0.10)">
+<div style="{{c.band}}"><span style="{{c.mark}}"></span></div>
+<span style="{{c.dayStyle}}">{{c.day}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: #3D3F4A">
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 16px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(135deg, #B1B2B5 0 2px, #ECEDF0 2px 5px)"></span>Hours already burned</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #2F62B0"></span>Forecast from Dec {{day}}</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border: 2px solid #1A1D29; border-radius: 1px"></span>Offer expires Dec {{expiryDay}}</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; background: #1A1D29; transform: rotate(45deg)"></span>Release Dec 23</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px 32px; padding-top: 4px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="forecast-label" style="font-size: 12px; font-weight: 500; color: #3D3F4A">Forecast from</span>
+<div role="group" aria-labelledby="forecast-label" style="display: flex; gap: 2px; width: fit-content; padding: 2px; border-radius: 10px; background: #ECEDF0">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+<button type="button" class="sela-seg" aria-pressed="{{d.pressed}}" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="valid-until" style="font-size: 12px; font-weight: 500; color: #3D3F4A">Offer valid until</label>
+<input id="valid-until" type="date" min="2026-12-16" max="2026-12-23" value="{{expiry}}" onChange="{{setExpiry}}" style="min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid rgba(26,29,41,0.16); border-radius: 8px; font: inherit; color: #1A1D29; width: 176px; background: #FFFFFF">
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+<section style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline; padding: 20px 24px 12px">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Launch scope with {{selectedShort}}</h2>
+<span style="font-size: 12px; color: #5E6470">Hours left · backend / frontend</span>
+</div>
+<sc-if value="{{conflict}}" hint-placeholder-val="{{false}}">
+<div style="margin: 0 24px 12px; padding: 12px 16px; border-radius: 8px; background: #FBF1DC; color: #8A5A00; font-size: 13px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<span>{{conflictText}}</span>
+<button type="button" onClick="{{research}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #8A5A00; background: #FFFFFF; color: #8A5A00; font: inherit; font-weight: 500; cursor: pointer">Search again</button>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="{{r.rowStyle}}">
+<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 500">{{r.name}}</span>
+<span style="font-size: 12px; color: #5E6470"><span style="font-family: 'IBM Plex Mono', monospace">{{r.key}}</span>{{r.lockNote}}</span>
+</div>
+<span style="flex: 0 0 88px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #3D3F4A; font-variant-numeric: tabular-nums">{{r.hours}}</span>
+<span style="flex: 0 0 136px; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: #3D3F4A"><span style="{{r.dot}}"></span>{{r.status}}</span>
+<button type="button" class="sela-choice" aria-pressed="{{r.locked}}" aria-label="{{r.lockLabel}}" disabled="{{r.fixed}}" onClick="{{r.toggle}}" style="{{r.lockStyle}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="{{r.shackle}}"></path></svg>
+</button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<aside style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Hours check</h2>
+<span style="font-size: 12px; color: #5E6470">{{selectedShort}} · Dec {{day}}</span>
+</div>
+<sc-for list="{{gauge}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 500">{{g.skill}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-variant-numeric: tabular-nums">{{g.total}}</span></div>
+<div style="position: relative; height: 28px; border-radius: 8px; background: #ECEDF0; display: flex; overflow: hidden">
+<sc-for list="{{g.segs}}" as="s" hint-placeholder-count="3"><span style="{{s.style}}"></span></sc-for>
+<span style="{{g.needLine}}"></span>
+</div>
+<span style="font-size: 12px; color: #5E6470; font-family: 'IBM Plex Mono', monospace">{{g.detail}}</span>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: #3D3F4A">
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #2F62B0"></span>Freed</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #9DB8E3"></span>Spare</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: #142F59"></span>Bought</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(135deg, #8A5A00 0 2px, #FBF1DC 2px 5px)"></span>Short</span>
+<span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 2px; height: 14px; background: #1A1D29"></span>Needed</span>
+</div>
+<div style="{{verdictStyle}}">{{verdict}}</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Options for Dec {{day}}</h2>
+<sc-for list="{{options}}" as="o" hint-placeholder-count="2">
+<button type="button" class="sela-choice" aria-pressed="{{o.selected}}" onClick="{{o.pick}}" style="{{o.card}}">
+<span style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline">
+<span style="display: inline-flex; gap: 8px; align-items: baseline; flex-wrap: wrap"><span style="font-weight: 600">{{o.name}}</span><span style="{{o.tagStyle}}">Selected</span></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums">{{o.cost}}</span>
+</span>
+<span style="{{o.subStyle}}">{{o.title}}</span>
+<span style="{{o.fitStyle}}"><span style="{{o.dot}}"></span>{{o.fit}}</span>
+</button>
+</sc-for>
+</section>
+
+<section id="history" style="background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 600">Results history</h2>
+<sc-for list="{{history}}" as="h" hint-placeholder-count="2">
+<div style="display: flex; gap: 12px; align-items: center; justify-content: space-between">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{h.label}}</span><span style="font-size: 12px; color: #5E6470">{{h.note}}</span></span>
+<button type="button" class="sela-secondary" onClick="{{h.restore}}" disabled="{{h.current}}" style="{{h.style}}">{{h.action}}</button>
+</div>
+</sc-for>
+</section>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const day = s.day || '19';
+    const expiry = s.expiry || '2026-12-20';
+    const expiryDay = String(parseInt(expiry.slice(8), 10));
+    const locks = s.locks || ['AT-207'];
+    // Stage 2 (what-if) blue ramp
+    const D1 = '#2F62B0', D2 = '#1F4886', TINT = '#E8EFF9', LINE = '#C4D4EE';
+    const INK = '#1A1D29', CHARCOAL = '#3D3F4A', MUTED = '#5E6470';
+    const opts = [
+      { id: 'A', name: 'Option A', title: 'Move Usage insights, Bulk import, Custom themes and Email digests to Next',
+        moves: ['AT-202', 'AT-204', 'AT-205', 'AT-206'], cost: '$0' },
+      { id: 'B', name: 'Option B', title: 'Move five features to Next and buy 2 backend hours',
+        moves: ['AT-201', 'AT-202', 'AT-203', 'AT-204', 'AT-206'], cost: '$200' }
+    ].filter((o) => day === '19' || o.id === 'A');
+    let pick = s.opt || (day === '19' ? 'B' : 'A');
+    if (!opts.find((o) => o.id === pick)) pick = 'A';
+    const sel = opts.find((o) => o.id === pick);
+    const hrs = { A18: { b: [14, 2, 0], f: [7, 2, 0] }, A19: { b: [10, 2, 0], f: [4, 2, 0] }, B19: { b: [12, 2, 2], f: [6, 2, 0] } };
+    const need = { b: 16, f: 8 };
+    const sum = (a) => a[0] + a[1] + a[2];
+    const shortOf = (k) => { const h = hrs[k]; return [Math.max(0, need.b - sum(h.b)), Math.max(0, need.f - sum(h.f))]; };
+    const fitText = (k) => {
+      const [sb, sf] = shortOf(k);
+      if (!sb && !sf) return k === 'B19' ? 'Fits with 2 bought backend hours' : 'Fits, using 2 spare hours per skill';
+      return 'Short ' + [sb ? sb + ' backend' : '', sf ? sf + ' frontend' : ''].filter(Boolean).join(' and ') + ' hours';
+    };
+    const dot = (ok) => 'width: 8px; height: 8px; border-radius: 50%; flex: none; background: ' + (ok ? '#2E6B4F' : '#8A5A00');
+    const key = sel.id + day;
+    const SCALE = 18;
+    const pct = (n) => (n / SCALE * 100) + '%';
+    const segStyle = { 0: 'background: ' + D1, 1: 'background: #9DB8E3', 2: 'background: #142F59', 3: 'background: repeating-linear-gradient(135deg, #8A5A00 0 2px, #FBF1DC 2px 5px)' };
+    const gauge = [['b', 'Backend'], ['f', 'Frontend']].map(([k, label]) => {
+      const h = hrs[key][k];
+      const short = Math.max(0, need[k] - sum(h));
+      const parts = [h[0], h[1], h[2], short];
+      return {
+        skill: label,
+        total: sum(h) + ' of ' + need[k] + ' h',
+        segs: parts.map((n, i) => ({ style: 'height: 100%; flex: none; width: ' + pct(n) + '; ' + segStyle[i] + (n && i ? '; box-shadow: inset 1px 0 0 #FFFFFF' : '') })),
+        needLine: 'position: absolute; top: -2px; bottom: -2px; width: 2px; background: ' + INK + '; left: calc(' + pct(need[k]) + ' - 1px)',
+        detail: [h[0] + ' freed', h[1] + ' spare', h[2] ? h[2] + ' bought' : '', short ? short + ' short' : ''].filter(Boolean).join(' · ')
+      };
+    });
+    const okNow = shortOf(key).every((n) => !n);
+    const jobs = [
+      ['AT-208', 'Google sign-in', 16, 8], ['AT-201', 'Saved filters', 10, 4], ['AT-202', 'Usage insights', 12, 6],
+      ['AT-203', 'Team avatars', 2, 8], ['AT-204', 'Bulk import', 8, 2], ['AT-205', 'Custom themes', 0, 6],
+      ['AT-206', 'Email digests', 6, 4], ['AT-207', 'Payment audit', 12, 6]
+    ];
+    const toggle = (k) => () => {
+      const cur = (this.state && this.state.locks) || ['AT-207'];
+      this.setState({ locks: cur.includes(k) ? cur.filter((x) => x !== k) : cur.concat(k) });
+    };
+    const rows = jobs.map(([k, name, b, f], i) => {
+      const req = k === 'AT-208';
+      const locked = locks.includes(k);
+      const moves = sel.moves.includes(k);
+      return {
+        key: k, name, hours: (req ? '+' : '') + b + ' / ' + f,
+        status: req ? 'Added' : moves ? 'Moves to Next' : 'Stays',
+        dot: 'width: 8px; height: 8px; border-radius: 50%; flex: none; background: ' + (req ? D1 : moves ? '#8A5A00' : '#B1B2B5'),
+        rowStyle: 'display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 24px; border-top: 1px solid rgba(26,29,41,0.08); background: #FFFFFF',
+        locked: locked ? 'true' : 'false', fixed: req,
+        lockNote: req ? ' · Maya’s request' : k === 'AT-207' && locked ? ' · Maya asked to keep this' : locked ? ' · Locked by you' : '',
+        lockLabel: (locked ? 'Unlock ' : 'Lock ') + name,
+        shackle: locked ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2',
+        lockStyle: 'width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 8px; cursor: pointer; border: 1px solid ' +
+          (locked ? D2 + '; background: ' + TINT + '; color: ' + D2 + '; box-shadow: inset 0 0 0 1px ' + D2 : 'rgba(26,29,41,0.16); background: #FFFFFF; color: ' + MUTED) + (req ? '; visibility: hidden' : ''),
+        toggle: toggle(k)
+      };
+    });
+    const clash = sel.moves.filter((k) => locks.includes(k)).map((k) => jobs.find((j) => j[0] === k)[1]);
+    const fd = parseInt(day, 10);
+    const ed = parseInt(expiryDay, 10);
+    const ruler = [15, 16, 17, 18, 19, 20, 21, 22, 23].map((d) => {
+      const burned = d < fd;
+      let mark = '';
+      if (d === fd) mark = 'width: 12px; height: 12px; border-radius: 50%; background: ' + D1 + '; box-shadow: 0 0 0 3px #FFFFFF';
+      else if (d === 23) mark = 'width: 11px; height: 11px; background: ' + INK + '; transform: rotate(45deg)';
+      else if (d === ed) mark = 'width: 8px; height: 8px; border: 2px solid ' + INK + '; border-radius: 1px; background: #FFFFFF';
+      return {
+        day: d,
+        band: 'width: 100%; height: 28px; display: grid; place-items: center; ' + (burned ? 'background: repeating-linear-gradient(135deg, #B1B2B5 0 2px, #ECEDF0 2px 5px)' : d >= fd ? 'background: ' + TINT : ''),
+        mark,
+        dayStyle: 'font-family: \'IBM Plex Mono\', monospace; font-size: 12px; padding-bottom: 8px; color: ' + (d === fd || d === 23 ? INK + '; font-weight: 500' : MUTED)
+      };
+    });
+    const segBase = 'min-height: 36px; min-width: 76px; padding: 0 14px; border-radius: 8px; border: 0; font: inherit; font-weight: 500; cursor: pointer; ';
+    return {
+      day, expiry, expiryDay, ruler,
+      setExpiry: (e) => this.setState({ expiry: e.target.value || '2026-12-20' }),
+      selectedShort: sel.name,
+      days: ['18', '19'].map((d) => ({
+        label: 'Dec ' + d, pressed: d === day ? 'true' : 'false',
+        style: segBase + (d === day ? 'background: #FFFFFF; color: ' + D2 + '; font-weight: 600; box-shadow: 0 1px 2px rgba(26,29,41,0.12), inset 0 0 0 1px ' + D2 : 'background: transparent; color: ' + MUTED),
+        pick: () => this.setState({ day: d, opt: null })
+      })),
+      rows, gauge,
+      verdict: fitText(key) + (sel.id === 'B' ? '. Internal cost $200; you set Maya’s price when you publish' : '. No extra cost to Maya'),
+      verdictStyle: 'padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; background: ' + (okNow ? '#E6F2EB; color: #2E6B4F' : '#FBF1DC; color: #8A5A00'),
+      conflict: clash.length > 0,
+      conflictText: 'You locked ' + clash.join(' and ') + ', but ' + sel.name + ' moves it. Search again for options that keep it',
+      research: () => {
+        const ok = opts.find((o) => !o.moves.some((k) => locks.includes(k)));
+        if (ok) this.setState({ opt: ok.id });
+      },
+      options: opts.map((o) => {
+        const k = o.id + day;
+        const on = o.id === pick;
+        return {
+          name: o.name, title: o.title, cost: o.cost, fit: fitText(k), dot: dot(shortOf(k).every((n) => !n)),
+          selected: on ? 'true' : 'false',
+          card: 'text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 10px; border: 1px solid ' +
+            (on ? D2 + '; background: ' + TINT + '; color: ' + INK + '; box-shadow: inset 0 0 0 1px ' + D2 : 'rgba(26,29,41,0.16); background: #FFFFFF; color: ' + INK),
+          tagStyle: on ? 'font-size: 12px; font-weight: 500; color: ' + D2 : 'display: none',
+          subStyle: 'font-size: 13px; color: ' + CHARCOAL,
+          fitStyle: 'display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: ' + CHARCOAL,
+          pick: () => this.setState({ opt: o.id })
+        };
+      }),
+      history: [
+        { label: 'Run 2 · Dec 19, 9:00', note: 'Two options, not published', d: '19' },
+        { label: 'Run 1 · Dec 18, 9:00', note: 'Option A, published to Maya', d: '18' }
+      ].map((h) => ({
+        label: h.label, note: h.note, current: h.d === day, action: h.d === day ? 'Showing' : 'Restore',
+        style: 'min-height: 36px; padding: 0 12px; border-radius: 8px; font: inherit; font-weight: 500; border: 1px solid ' + (h.d === day ? 'transparent; background: transparent; color: ' + MUTED + '; cursor: default' : 'rgba(26,29,41,0.16); background: #FFFFFF; color: ' + INK + '; cursor: pointer'),
+        restore: () => this.setState({ day: h.d, opt: null })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

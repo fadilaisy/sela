@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sela apply result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a:focus-visible,button:focus-visible{outline:2px solid #9A5A1F;outline-offset:2px}
+.btn-primary:hover{background:#74431A !important}
+.btn-secondary:hover{background:#F3F4F6 !important}
+.stage-link:hover{background:#F3F4F6}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; box-sizing: border-box; font-size: 14px; line-height: 20px">
+
+<div style="background: #1A1D29; color: #fff; min-height: 48px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px clamp(16px, 3vw, 40px)">
+<span style="display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M7 7v10M17 7v10"/></svg>Sela</span>
+<span style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: #B1B2B5"><span>Atlas</span><span aria-hidden="true">/</span><span>Google sign-in</span></span>
+<span style="margin-left: auto; font-size: 12px; color: #B1B2B5">Provider · Jira</span>
+</div>
+
+<nav aria-label="Stage" style="background: #FFFFFF; border-bottom: 1px solid rgba(26,29,41,0.10)">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap">
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="P1.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #4A4F8C; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #4A4F8C; flex: none"></span>1 Request</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="Main.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #2F62B0; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2F62B0; flex: none"></span>2 What-if</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="P3.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #1F6F78; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #1F6F78; flex: none"></span>3 Offer</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex; background: #4B2B11"><span aria-current="step" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #FFFFFF; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex: none"></span>4 Confirm</span></li>
+</ol>
+</nav>
+
+<div style="padding: 24px clamp(16px, 3vw, 40px) 48px">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-direction: column; gap: 8px; background: #4B2B11; color: #fff; border-radius: 16px; padding: 24px clamp(20px, 3vw, 32px)">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em">{{title}}</h1>
+<span style="{{pill}}">{{pillText}}</span>
+</div>
+<div style="color: rgba(255,255,255,0.72)">{{sub}}</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0; background: #fff; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; box-shadow: 0 1px 2px rgba(26,29,41,0.06); overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline; padding: 20px 24px 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #9A5A1F; display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #9A5A1F; flex: none"></span>Changes in Jira</h2>
+<span style="font-size: 12px; color: #5E6470; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums">{{count}}</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 12px 24px; border-top: 1px solid rgba(26,29,41,0.08)">
+<span style="flex: 0 0 64px; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; font-size: 13px; color: #3D3F4A">{{r.key}}</span>
+<span style="flex: 1 1 160px; font-weight: 500">{{r.name}}</span>
+<span style="flex: 0 0 120px; font-size: 13px; color: #3D3F4A">{{r.to}}</span>
+<span style="flex: 0 0 150px; display: inline-flex; gap: 8px; align-items: center; font-size: 13px"><span style="{{r.dot}}"></span><span style="{{r.outStyle}}">{{r.out}}</span></span>
+<sc-if value="{{r.err}}" hint-placeholder-val="{{false}}"><span style="flex: 1 1 100%; padding-left: 80px; font-size: 12px; color: #8A5A00">{{r.msg}}</span></sc-if>
+</div>
+</sc-for>
+</section>
+
+<aside style="flex: 1 1 380px; min-width: 0; background: #fff; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; box-shadow: 0 1px 2px rgba(26,29,41,0.06); padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #9A5A1F; display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #9A5A1F; flex: none"></span>{{asideTitle}}</h2>
+<p style="margin: 0; color: #3D3F4A">{{asideText}}</p>
+<sc-if value="{{partial}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" class="btn-primary" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 0; background: #9A5A1F; color: #fff; font: inherit; font-weight: 500; cursor: pointer">Retry the 2 missing changes</button>
+<button type="button" class="btn-secondary" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(26,29,41,0.16); background: #fff; color: #1A1D29; font: inherit; font-weight: 500; cursor: pointer">Read Jira again</button>
+</div>
+</sc-if>
+<div style="font-size: 13px; color: #3D3F4A; padding: 12px 16px; border-radius: 8px; background: #F8EFE5; border: 1px solid #E8D2B6">{{clientNote}}</div>
+</aside>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"outcome":{"editor":"enum","options":["applying","partial","verified"],"default":"partial"},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const o = this.props.outcome ?? 'partial';
+    const rel = 'Launch Dec 23';
+    const list = [['AT-208', 'Google sign-in', rel], ['AT-201', 'Saved filters', 'Next'], ['AT-202', 'Usage insights', 'Next'],
+      ['AT-203', 'Team avatars', 'Next'], ['AT-204', 'Bulk import', 'Next'], ['AT-206', 'Email digests', 'Next']];
+    const failed = ['AT-204', 'AT-206'];
+    const dot = (c, ring) => 'width: 10px; height: 10px; border-radius: 50%; flex: none; box-sizing: border-box; ' + (ring ? 'border: 2px solid ' + c : 'background: ' + c);
+    const rows = list.map(([key, name, to], i) => {
+      let out = 'Read back, matches', d = dot('#2E6B4F'), st = 'color: #2E6B4F', err = false;
+      if (o === 'applying') { out = i < 2 ? 'Saved, checking' : 'Waiting'; d = dot(i < 2 ? '#9A5A1F' : '#B1B2B5', true); st = i < 2 ? 'color: #74431A' : 'color: #5E6470'; }
+      if (o === 'partial' && failed.includes(key)) { out = 'Not saved'; d = dot('#8A5A00'); st = 'color: #8A5A00; font-weight: 500'; err = true; }
+      return { key, name, to: '→ ' + to, out, dot: d, outStyle: st, err, msg: 'Jira refused the edit: Sela can’t change fix versions on this issue. Ask a project admin, then retry.' };
+    });
+    const T = {
+      applying: ['Applying Option B', 'Applying', 'background: #F8EFE5; color: #74431A', 'Confirmed Dec 19, 14:20 · saving and reading back each change', '2 of 6 saved', 'Working on it', 'Sela saves each change, then reads it back from Jira. Nothing counts as done until it is read back.', 'Maya sees “Updating your plan”.'],
+      partial: ['Option B is partly applied', 'Needs you', 'background: #FBF1DC; color: #8A5A00', 'Confirmed Dec 19, 14:20 · 4 of 6 changes saved', '4 of 6 checked', 'Two changes are missing', 'Sela kept the four that worked and will only retry the two that are missing. It won’t undo or repeat the others.', 'Maya still sees “Updating your plan”. Her old plan stays in effect until all six are checked.'],
+      verified: ['Option B is applied and checked', 'Done', 'background: #E6F2EB; color: #2E6B4F', 'Confirmed Dec 19, 14:20 · checked 14:22', '6 of 6 checked', 'All changes read back', 'Every change was saved and read back from Jira. Launch Dec 23 now includes Google sign-in.', 'Maya sees “Google sign-in is in the Dec 23 launch”.']
+    }[o];
+    return {
+      title: T[0], pillText: T[1], pill: 'font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 10px; ' + T[2], sub: T[3],
+      count: T[4], asideTitle: T[5], asideText: T[6], clientNote: T[7], partial: o === 'partial', rows
+    };
+  }
+}
+</script>
+</body>
+</html>

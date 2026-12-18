@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sela searching for options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F62B0}a:hover{color:#1F4886}
+button:focus-visible,a:focus-visible{outline:2px solid #2F62B0;outline-offset:2px}
+.sela-appbar a:focus-visible{outline-color:#FFFFFF}
+.sela-strip a:hover{background:#F3F4F6}
+.sela-secondary:hover{background:#F3F4F6 !important}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1D29; background: #F3F4F6; min-height: 100%; box-sizing: border-box; padding: 0 0 48px; font-size: 14px; line-height: 20px">
+
+<div class="sela-appbar" style="background: #1A1D29; color: #FFFFFF; height: 48px; padding: 0 clamp(16px, 3vw, 40px); box-sizing: border-box; display: flex; align-items: center">
+<div style="max-width: 1360px; width: 100%; margin: 0 auto; display: flex; gap: 16px; align-items: center; justify-content: space-between; min-width: 0">
+<div style="display: flex; gap: 12px; align-items: center; min-width: 0">
+<span style="display: inline-flex; gap: 8px; align-items: center; color: #FFFFFF; font-weight: 600; font-size: 15px; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M7 7v10M17 7v10"></path></svg>Sela</span>
+<span style="display: flex; gap: 8px; align-items: center; font-size: 12px; color: #B1B2B5; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span>Atlas</span><span aria-hidden="true">/</span><span>Launch Dec 23</span></span>
+</div>
+<span style="font-size: 12px; color: #B1B2B5; white-space: nowrap; flex: none">Provider · Jira</span>
+</div>
+</div>
+
+<nav aria-label="Stage" style="background: #FFFFFF; border-bottom: 1px solid rgba(26,29,41,0.10)">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap">
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="P1.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #4A4F8C; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #4A4F8C; flex: none"></span>1 Request</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex; background: #142F59"><span aria-current="step" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #FFFFFF; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; flex: none"></span>2 What-if</span></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="P3.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>3 Offer</a></li>
+<li style="flex: 1 1 160px; min-width: 160px; display: flex"><a href="P4.dc.html" style="flex: 1; min-height: 40px; box-sizing: border-box; padding: 0 clamp(16px, 3vw, 40px); display: flex; gap: 8px; align-items: center; font-size: 13px; text-decoration: none; color: #5E6470; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #7D8491; flex: none"></span>4 Confirm</a></li>
+</ol>
+</nav>
+
+<div style="padding: 24px clamp(16px, 3vw, 40px) 0">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+<header style="background: #142F59; color: #FFFFFF; border-radius: 16px; padding: clamp(20px, 3vw, 24px) clamp(16px, 3vw, 32px); display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; color: #FFFFFF">Google sign-in request</h1>
+<div style="color: rgba(255,255,255,0.72)">Maya wants it by Dec 23 and needs Payment audit to stay · <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-variant-numeric: tabular-nums">16 backend + 8 frontend h</span></div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section aria-busy="true" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; box-shadow: 0 1px 2px rgba(26,29,41,0.06); overflow: hidden">
+<div style="padding: 20px 24px 12px"><h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #2F62B0; display: flex; gap: 8px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #2F62B0; flex: none"></span>Launch scope</h2></div>
+<sc-for list="{{skeleton}}" as="w" hint-placeholder-count="8">
+<div style="display: flex; gap: 16px; align-items: center; padding: 16px 24px; border-top: 1px solid rgba(26,29,41,0.08)">
+<span style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px"><span style="{{w}}"></span><span style="height: 8px; width: 56px; border-radius: 4px; background: #ECEDF0"></span></span>
+<span style="flex: 0 0 88px; height: 10px; border-radius: 4px; background: #ECEDF0"></span>
+<span style="flex: 0 0 120px; height: 10px; border-radius: 4px; background: #ECEDF0"></span>
+<span style="flex: 0 0 44px; height: 44px; border-radius: 8px; background: #F3F4F6"></span>
+</div>
+</sc-for>
+</section>
+
+<aside style="flex: 1 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(26,29,41,0.10); border-radius: 12px; box-shadow: 0 1px 2px rgba(26,29,41,0.06); padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #2F62B0; display: flex; gap: 8px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #2F62B0; flex: none"></span>Finding options for Dec 19</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px" aria-live="polite">
+<li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E6B4F" stroke-width="2" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Read Launch Dec 23 from Jira</span><span style="font-size: 12px; color: #5E6470">7 features · backend and frontend</span></span></li>
+<li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E6B4F" stroke-width="2" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Loaded hours left and daily burn</span><span style="font-size: 12px; color: #5E6470">As of Dec 19, 9:00</span></span></li>
+<li style="display: flex; gap: 12px; align-items: flex-start"><span style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #2F62B0; box-sizing: border-box; flex: none; background: #E8EFF9"></span><span style="display: flex; flex-direction: column; gap: 8px; flex: 1"><span style="font-weight: 500; color: #2F62B0">Trying scope changes that fit</span>
+<span style="height: 6px; border-radius: 3px; background: #ECEDF0; overflow: hidden; display: block"><span style="display: block; height: 100%; width: 38%; background: #2F62B0"></span></span>
+<span style="font-size: 12px; color: #5E6470; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums">48 of 128 combinations</span></span></li>
+</ol>
+<span style="font-size: 12px; color: #5E6470">Payment audit stays locked in every option.</span>
+<button type="button" class="sela-secondary" style="align-self: flex-start; min-height: 40px; padding: 0 16px; border-radius: 8px; font: inherit; font-weight: 500; border: 1px solid rgba(26,29,41,0.16); background: #FFFFFF; color: #1A1D29; cursor: pointer">Cancel search</button>
+</aside>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { skeleton: [140, 120, 112, 96, 128, 116, 104, 120].map((w) => 'height: 10px; border-radius: 4px; background: #ECEDF0; width: ' + w + 'px') };
+  }
+}
+</script>
+</body>
+</html>
