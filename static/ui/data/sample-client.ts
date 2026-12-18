@@ -1,6 +1,8 @@
 // In-memory SelaClient for sample mode (SRS A01, T8). Built on the Atlas fixture,
 // the solver and the consent module; no network and no Jira. Each client owns a
-// private copy of the sample, so a reload or a new client resets it.
+// private copy of the sample, so a reload or a new client resets it, unless it is
+// given a SampleStore: then every client on that store shares one sample server
+// (SCRUM-92, provider and client apps side by side, see shared-sample.ts).
 import type { ApiErrorCode, ApiResult, ProviderRequestView } from '../../../src/shared/api.ts';
 import { toClientView } from '../../../src/shared/redact.ts';
 import { createSampleWriter } from '../../../src/shared/sample-mode.ts';
@@ -37,6 +39,7 @@ import type {
   UiOperationOutput,
 } from './contract.ts';
 import { currentRevision, deliverableForIssue, issueName, moneyFromMajor, solverInputFor } from './model.ts';
+import type { SampleOperation, SampleSnapshot, SampleStore } from './shared-sample.ts';
 
 export const SAMPLE_PROVIDER: ConsentActor = { accountId: 'sample-provider-freelancer', role: 'provider' };
 export const SAMPLE_CLIENT: ConsentActor = { accountId: 'sample-client-maya', role: 'client' };
@@ -47,7 +50,26 @@ export interface SampleClientOptions {
   scenario?: SampleScenario;
   /** Start of the sample clock. Every write moves it one minute forward. */
   start?: string;
+  /**
+   * Sample "today" (YYYY-MM-DD): the clock starts at noon of that day. With a shared
+   * store that already holds a sample, the shared clock moves forward to it (never back).
+   */
+  today?: string;
+  /** Shared sample server. Without it the client keeps a private copy. */
+  store?: SampleStore;
+  /** Discard what the store holds and seed the scenario again. */
+  reset?: boolean;
 }
+
+/** Noon of `today` in the sample's zone, after the fixture's Dec 18 morning offer. */
+export function sampleStartFor(today: string): string {
+  return `${today}T12:00:00${SAMPLE_START.slice(-6)}`;
+}
+
+/** Read-only operations: they never change the sample, so they are not saved or logged. */
+const READS = new Set<string>(['provider.getWorkspace', 'client.getRequest']);
+const LOG_LIMIT = 200;
+const newEpoch = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 type Handler<K extends UiOperationName> = (
   input: UiOperationInput<K>,
@@ -106,24 +128,82 @@ const sumHours = (h: SkillHours) => Object.values(h).reduce<number>((a, b) => a 
 
 export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
   const scenario = opts.scenario ?? 'atlas';
-  const view = scenarioView(scenario);
-  const offset = offsetOf(opts.start ?? SAMPLE_START);
-  let clockMs = Date.parse(opts.start ?? SAMPLE_START);
+  const store = opts.store;
+  const startIso = opts.start ?? (opts.today ? sampleStartFor(opts.today) : SAMPLE_START);
+  let view = scenarioView(scenario);
+  const offset = offsetOf(startIso);
+  let clockMs = Date.parse(startIso);
   const now = () => isoAt(clockMs, offset);
   const tick = () => {
     clockMs += 60_000;
     return now();
   };
-  const staffed = new Set<string>();
-  const executions = new Map<string, Execution>();
+  let staffed = new Set<string>();
+  let executions = new Map<string, Execution>();
   const calls: UiOperationName[] = [];
   let writes = 0;
   /** 'stale' scenario: Jira changes while the client is deciding, just before the first decision arrives. */
   let staleBeforeDecision = scenario === 'stale';
+  let log: SampleOperation[] = [];
+  let epoch = newEpoch();
+  let seq = 0;
+
+  /** Fresh scenario state, as on a first load. */
+  function seed(): void {
+    view = scenarioView(scenario);
+    clockMs = Date.parse(startIso);
+    staffed = new Set();
+    executions = new Map();
+    writes = 0;
+    staleBeforeDecision = scenario === 'stale';
+    log = [];
+    epoch = newEpoch();
+    seq = 0;
+  }
+
+  function adopt(s: SampleSnapshot): void {
+    view = s.view;
+    clockMs = s.clockMs;
+    staffed = new Set(s.staffed);
+    executions = new Map(s.executions);
+    writes = s.writes;
+    staleBeforeDecision = s.staleBeforeDecision;
+    log = s.log;
+    epoch = s.epoch;
+    seq = s.seq;
+  }
+
+  /** Reads what another client on the store wrote since this one last looked. */
+  function pull(): void {
+    const s = store?.load();
+    if (s && s.seed.scenario === scenario && (s.epoch !== epoch || s.seq !== seq)) adopt(s);
+  }
+
+  function push(): void {
+    if (!store) return;
+    seq += 1;
+    store.save({
+      v: 1,
+      epoch,
+      seq,
+      seed: { scenario, today: opts.today ?? null },
+      clockMs,
+      view,
+      staffed: [...staffed],
+      executions: [...executions],
+      writes,
+      staleBeforeDecision,
+      log,
+    });
+  }
+
+  function record(op: string, okResult: boolean): void {
+    log = [...log, { op, at: now(), ok: okResult }].slice(-LOG_LIMIT);
+  }
   const jiraChangesWhileDeciding = () => {
     if (!staleBeforeDecision) return;
     staleBeforeDecision = false;
-    sample.editEstimate('AT-201', 'backend', 30);
+    editEstimate('AT-201', 'backend', 30);
   };
 
   const denied = <T>(): ApiResult<T> => fail('ACCESS_DENIED', 'You are not on the Atlas project team.');
@@ -365,46 +445,106 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
     },
   };
 
+  function editEstimate(issueKey: string, skill: string, hours: number): void {
+    const effort = view.capacityPlan?.issues.find((i) => i.issueKey === issueKey);
+    if (!effort) return;
+    effort.remainingHours[skill] = hours;
+    const at = tick();
+    // What Sela's change watcher does on a material Jira edit (SRS A05, PRD A07).
+    const revision = currentRevision(view);
+    if (!revision || !['Published', 'Accepted', 'Confirmed'].includes(revision.state)) return;
+    const changes = findMaterialChanges(view, revision.revisionId, revision.options[0].optionId, null);
+    if (changes.length) {
+      invalidateForMaterialChange(view, {
+        requestId: view.request.id,
+        revisionId: revision.revisionId,
+        changes,
+        reason: `Estimate for ${issueKey} edited in Jira`,
+        at,
+      });
+    }
+  }
+
+  async function actAsProvider(step: 'confirm' | 'apply'): Promise<ApiResult<unknown>> {
+    const revision = currentRevision(view);
+    const accept = revision && view.consents.find((c) => c.revisionId === revision.revisionId && c.action === 'accept');
+    if (!revision || !accept?.optionId) return fail('INVALID_TRANSITION', 'There is no accepted option to act on.');
+    const ids = { requestId: view.request.id, revisionId: revision.revisionId, optionId: accept.optionId };
+    if (step === 'confirm') {
+      return handlers['provider.confirmOption']({ ...ids, expectedRevisionState: 'Accepted' });
+    }
+    handlers['provider.confirmStaffing'](ids);
+    return handlers['provider.applyChangeSet']({ ...ids, operationId: `OP-SAMPLE-${revision.revisionId}-${accept.optionId}` });
+  }
+
+  /**
+   * Shared sample only: the client's Protect toggle saves the feature as a client lock
+   * on the request, standing in for the locks a request form sends (client.submitRequest
+   * clientLocks), so the provider sees it before any counter. Refused once accepted.
+   */
+  function setClientLock(deliverableId: string, on: boolean): boolean {
+    const d = view.baseline.deliverables.find((x) => x.id === deliverableId && x.releaseId === view.baseline.sourceRelease.id);
+    const rev = currentRevision(view);
+    if (!d || view.execution || (rev && ['Accepted', 'Confirmed'].includes(rev.state)) || view.request.state === 'Withdrawn') return false;
+    const has = view.request.clientLocks.includes(deliverableId);
+    if (has === on) return true;
+    view.request.clientLocks = on ? [...view.request.clientLocks, deliverableId] : view.request.clientLocks.filter((x) => x !== deliverableId);
+    tick();
+    return true;
+  }
+
+  /** Runs one change on the shared sample: read the latest state, change it, save and log it. */
+  async function shared<T>(name: string, run: () => T | Promise<T>, isOk: (t: T) => boolean): Promise<T> {
+    await ready;
+    pull();
+    const result = await run();
+    record(name, isOk(result));
+    push();
+    return result;
+  }
+
   const sample: SampleControls = {
     scenario,
+    shared: !!store,
     get calls() {
       return [...calls];
     },
     get writes() {
       return writes;
     },
+    get operations() {
+      return [...log];
+    },
     editEstimate(issueKey, skill, hours) {
-      const effort = view.capacityPlan?.issues.find((i) => i.issueKey === issueKey);
-      if (!effort) return;
-      effort.remainingHours[skill] = hours;
-      const at = tick();
-      // What Sela's change watcher does on a material Jira edit (SRS A05, PRD A07).
-      const revision = currentRevision(view);
-      if (!revision || !['Published', 'Accepted', 'Confirmed'].includes(revision.state)) return;
-      const changes = findMaterialChanges(view, revision.revisionId, revision.options[0].optionId, null);
-      if (changes.length) {
-        invalidateForMaterialChange(view, {
-          requestId: view.request.id,
-          revisionId: revision.revisionId,
-          changes,
-          reason: `Estimate for ${issueKey} edited in Jira`,
-          at,
-        });
+      if (!store) {
+        editEstimate(issueKey, skill, hours);
+        return;
       }
+      // Synchronous for callers: a shared store is synchronous too.
+      pull();
+      editEstimate(issueKey, skill, hours);
+      record('sample.editEstimate', true);
+      push();
     },
-    async actAsProvider(step) {
-      const revision = currentRevision(view);
-      const accept = revision && view.consents.find((c) => c.revisionId === revision.revisionId && c.action === 'accept');
-      if (!revision || !accept?.optionId) return fail('INVALID_TRANSITION', 'There is no accepted option to act on.');
-      const ids = { requestId: view.request.id, revisionId: revision.revisionId, optionId: accept.optionId };
-      if (step === 'confirm') {
-        return handlers['provider.confirmOption']({ ...ids, expectedRevisionState: 'Accepted' });
-      }
-      handlers['provider.confirmStaffing'](ids);
-      return handlers['provider.applyChangeSet']({ ...ids, operationId: `OP-SAMPLE-${revision.revisionId}-${accept.optionId}` });
-    },
+    actAsProvider: (step) => shared(`sample.actAsProvider.${step}`, () => actAsProvider(step), (r) => r.ok),
+    ...(store
+      ? {
+          setClientLock: (deliverableId: string, on: boolean) => shared('sample.protect', () => setClientLock(deliverableId, on), (r) => r),
+          async reset() {
+            seed();
+            ready = setUp().then(push);
+            await ready;
+          },
+          subscribe(listener: (kind: 'change' | 'reset') => void) {
+            return store.subscribe(() => {
+              const before = epoch;
+              pull();
+              listener(epoch !== before ? 'reset' : 'change');
+            });
+          },
+        }
+      : {}),
   };
-
   /** Brings the sample to the scenario's starting state through the same operations a user would run. */
   async function setUp(): Promise<void> {
     if (scenario === 'two-options') publishTwoOptions();
@@ -422,11 +562,11 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
     }
     if (scenario === 'confirmed' || scenario === 'verified') {
-      const r = await sample.actAsProvider('confirm');
+      const r = await actAsProvider('confirm');
       if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
     }
     if (scenario === 'verified') {
-      const r = await sample.actAsProvider('apply');
+      const r = await actAsProvider('apply');
       if (!r.ok) throw new Error(`Sample set-up failed: ${r.error.message}`);
     }
   }
@@ -454,7 +594,24 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
     if (!published.ok) throw new Error(`Sample set-up failed: ${published.error.message}`);
   }
 
-  const ready = setUp();
+  /** Joins the sample the store already holds, or seeds the scenario (and saves it for the others). */
+  function start(): Promise<void> {
+    const stored = store && !opts.reset ? store.load() : null;
+    if (stored && stored.seed.scenario === scenario) {
+      adopt(stored);
+      // ?today= moves the shared clock forward to that day; it never runs backwards over saved records.
+      const target = opts.today ? Date.parse(sampleStartFor(opts.today)) : NaN;
+      if (target > clockMs) {
+        clockMs = target;
+        record('sample.today', true);
+        push();
+      }
+      return Promise.resolve();
+    }
+    return setUp().then(push);
+  }
+
+  let ready = start();
 
   return {
     mode: 'sample',
@@ -462,10 +619,16 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
     now,
     async invoke<K extends UiOperationName>(op: K, input: UiOperationInput<K>) {
       await ready;
+      pull();
       calls.push(op);
       const handler = handlers[op] as Handler<K> | undefined;
       if (!handler) return fail<UiOperationOutput<K>>('VALIDATION', `Unknown operation ${String(op)}`);
-      return handler(clone(input));
+      const result = await handler(clone(input));
+      if (store && !READS.has(op)) {
+        record(op, result.ok);
+        push();
+      }
+      return result;
     },
     sample,
   };

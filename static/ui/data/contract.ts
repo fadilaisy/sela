@@ -99,6 +99,16 @@ export interface SampleControls {
   readonly writes: number;
   /** Stand-in for the provider in the client sample: confirm the accepted option, or apply and check it. */
   actAsProvider(step: 'confirm' | 'apply'): Promise<ApiResult<unknown>>;
+  /** True when this client shares one sample server with other tabs (SCRUM-92, shared-sample.ts). */
+  readonly shared: boolean;
+  /** Changes to the shared sample from either app, oldest first (empty for a private sample). */
+  readonly operations: readonly { op: string; at: IsoDateTime; ok: boolean }[];
+  /** Shared sample only: Protect on the compare page saves the feature as a client lock on the request. */
+  setClientLock?(deliverableId: string, on: boolean): Promise<boolean>;
+  /** Shared sample only: seed the scenario again for every tab. */
+  reset?(): Promise<void>;
+  /** Shared sample only: called after another tab changed ('change') or reset ('reset') the sample. */
+  subscribe?(listener: (kind: 'change' | 'reset') => void): () => void;
 }
 
 /**
