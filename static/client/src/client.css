@@ -366,3 +366,8 @@ h1[tabindex='-1']:focus {
   color: var(--sela-confirm-d2);
   font-weight: 500;
 }
+@media (max-width: 600px) {
+  .sela-compare-row.is-added > :last-child {
+    display: none;
+  }
+}

@@ -52,13 +52,15 @@ export function useReachable() {
 }
 
 /** Price, delivery date and quote expiry of one option (F8). */
-export function OptionFacts({ offer, option, expired = false }: { offer: ClientOffer; option: ClientOption; expired?: boolean }) {
+export function OptionFacts({ offer, option, expired = false, showPrice = true }: { offer: ClientOffer; option: ClientOption; expired?: boolean; showPrice?: boolean }) {
   return (
     <dl className="sela-facts">
-      <div>
-        <dt>Added to your fixed price</dt>
-        <dd><Money value={option.customerPrice} /></dd>
-      </div>
+      {showPrice && (
+        <div>
+          <dt>Added to your fixed price</dt>
+          <dd><Money value={option.customerPrice} /></dd>
+        </div>
+      )}
       <div>
         <dt>Delivered</dt>
         <dd>{formatShortDate(option.deliveryDate)}</dd>

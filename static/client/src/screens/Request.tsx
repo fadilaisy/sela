@@ -21,7 +21,7 @@ function OfferCard() {
           <span className="sela-offer-price__amount"><Money value={(many ? lowest : first).customerPrice} /></span>
           <span className="sela-muted">{many ? 'added to your fixed price, for the lowest option' : 'added to your fixed price'}</span>
         </div>
-        <OptionFacts offer={offer} option={first} />
+        <OptionFacts offer={offer} option={first} showPrice={false} />
       </div>
       <p className="sela-lead">
         {many

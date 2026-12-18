@@ -91,13 +91,17 @@ types natively, so tests need no build step).
 | `static/ui/` | Shared by both Custom UIs: design tokens (`tokens.css`), primitives (Button, Card, Stepper, SegmentedControl, Toggle, Notice, Money, Skeleton), formatting, and the data adapter |
 | `static/ui/data/` | `SelaClient.invoke(op, input)` typed on `ApiContract` plus `ProposedContract`; `createBridgeClient` (@forge/bridge) and `createSampleClient` (in-memory Atlas + solver + consent) |
 | `static/provider/` | Provider Custom UI (Vite + React 18), built to `static/provider/build` |
+| `static/client/` | Client Custom UI for the JSM portal (SCRUM-85), built to `static/client/build`. Receives only `ClientRequestView` through `client.*` operations (`ClientPortal`) |
 
 Sample data is used outside Forge or with `VITE_SELA_DATA=sample`; `?scenario=empty|denied|money-hidden|dates-hidden`
 opens the other sample states. `ProposedContract` holds `provider.saveDraft` and `provider.confirmStaffing`, which
-the provider flow needs and `src/shared/api.ts` does not define yet.
+the provider flow needs and `src/shared/api.ts` does not define yet, plus `client.requestCancellation` (D5) and an
+optional `version` on `client.acceptOption` / `client.counter`. The client portal adds the sample scenarios
+`?scenario=two-options|waiting|expired|stale|accepted|confirmed|verified|denied`.
 
 ```
 npm run dev:provider   # local dev server, sample data
-npm run build:ui       # static/provider/build
+npm run dev:client     # client portal dev server (port 5174), sample data
+npm run build:ui       # static/provider/build and static/client/build
 npm run check          # backend typecheck + tests, UI typecheck + Vitest
 ```

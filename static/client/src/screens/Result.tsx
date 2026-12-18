@@ -130,7 +130,7 @@ export function ResultScreen() {
         {option && (
           <Card as="aside" className="sela-split__side" title={done ? 'Your plan now' : 'Your plan once updated'}>
             <div className="sela-stack sela-stack--tight">
-              <span className="sela-field__label">{release} launch</span>
+              <span className="sela-field__label">{release}</span>
               <ul className="sela-plan">
                 {[...option.added, ...staying(view, option)].map((m) => (
                   <li key={m.deliverableId}><span className="sela-plan__name">{m.name}</span></li>
