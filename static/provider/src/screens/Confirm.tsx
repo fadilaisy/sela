@@ -7,7 +7,7 @@ import { findMaterialChanges, type ConsentView, type MaterialChange } from '../.
 import { checkPlan } from '../../../../src/solver/solver.ts';
 import { currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
 import { dateInZone, formatDateTime, formatWeekdayDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Notice, Timeline, type TimelineItem } from '../../../ui/primitives/index.ts';
+import { Button, Card, HoldToConfirm, Notice, Timeline, type TimelineItem } from '../../../ui/primitives/index.ts';
 import { useProviderApp } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { breadcrumb, ErrorNotice, requestedName } from './common.tsx';
@@ -72,7 +72,7 @@ function gapNow(view: ProviderRequestView, rev: OfferRevision, option: OfferOpti
 function Check({ ok, title, detail }: { ok: boolean; title: string; detail: string }) {
   return (
     <div className={`sela-check ${ok ? 'is-ok' : 'is-bad'}`}>
-      <span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" />
+      <span className="sela-check__mark"><span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" /></span>
       <span className="sela-check__text">
         <span className="sela-check__title">{title}</span>
         <span className="sela-meta">{detail}</span>
@@ -144,7 +144,22 @@ function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption 
           </ol>
           <span className="sela-meta">If the release changes before you confirm, this offer goes stale and {name} is asked again.</span>
           <div className="sela-actions">
-            <Button variant="primary" onClick={confirm} disabled={!canConfirm}>Confirm and apply</Button>
+            {/* Irreversible: writes to Jira. Hold to confirm, or confirm in two steps. */}
+            <HoldToConfirm
+              onConfirm={confirm}
+              disabled={!canConfirm}
+              prompt={`Apply ${option.issueChanges.length} changes to Jira now? Sela can't undo them for you.`}
+              confirmLabel="Yes, apply to Jira"
+              disabledHint={
+                busy ? 'Working'
+                  : !unchanged ? 'The release changed since the offer'
+                  : !valid ? 'The offer has expired'
+                  : needsStaffing && !staffed ? `Tick "${listText(buy)} hours lined up" to confirm`
+                  : 'Not available yet'
+              }
+            >
+              Confirm and apply
+            </HoldToConfirm>
             <Button onClick={() => navigate('overview')}>Not now</Button>
           </div>
         </Card>

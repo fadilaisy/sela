@@ -19,6 +19,7 @@ export function ExpiryField({ value, onChange, min, max }: {
 }) {
   const id = useId();
   const error = expiryError(value, min, max);
+  // Checked on every change, so the field shows valid or invalid while you type.
   return (
     <div className="sela-field">
       <label htmlFor={id} className="sela-field__label">Offer valid until</label>
@@ -30,11 +31,20 @@ export function ExpiryField({ value, onChange, min, max }: {
         min={min}
         max={max}
         aria-invalid={error ? true : undefined}
+        data-valid={error ? undefined : true}
         aria-describedby={`${id}-hint`}
         onChange={(e) => onChange(e.target.value || null)}
       />
       <span id={`${id}-hint`} className={error ? 'sela-field__error' : 'sela-field__hint'}>
-        {error ?? 'Quote expiry, end of that day. Separate from the forecast day.'}
+        {error ?? (
+          <>
+            <span className="sela-field__ok">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+              Valid
+            </span>
+            {' · '}Quote expiry, end of that day. Separate from the forecast day.
+          </>
+        )}
       </span>
     </div>
   );

@@ -162,8 +162,9 @@ describe('provider flow P1 to P4', () => {
     expect(apply.disabled).toBe(true);
     await user.click(screen.getByLabelText(/I have 2 extra backend hours lined up/));
     expect(apply.disabled).toBe(false);
-    await user.click(apply);
-    await screen.findByRole('heading', { level: 1, name: 'Option A is applied and checked' });
+    // The live Jira write is hold-to-confirm: press and keep holding until the bar fills.
+    await user.pointer({ keys: '[MouseLeft>]', target: apply });
+    await screen.findByRole('heading', { level: 1, name: 'Option A is applied and checked' }, { timeout: 3000 });
     await waitFor(() => expect(screen.getAllByText('Read back, matches').length).toBe(6));
   });
 
