@@ -9,7 +9,7 @@
 // isProvider() only; every provider.* operation goes through it.
 
 /** Modules allowed to call provider.* operations. The JSM portal module is not. */
-export const PROVIDER_MODULES: readonly string[] = ['sela-provider-page', 'sela-release-import'];
+export const PROVIDER_MODULES: readonly string[] = ['sela-provider-page'];
 /** Module types allowed to call provider.* operations (resolver context extension.type). */
 export const PROVIDER_MODULE_TYPES: readonly string[] = ['jira:projectPage'];
 

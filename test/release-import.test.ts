@@ -423,6 +423,8 @@ test('a call from the portal module is denied in both modes without building the
   const portal: ForgeContext[] = [
     { ...PAGE_CTX, extension: { type: 'jiraServiceManagement:portalRequestDetail', project: { key: 'SL' } } },
     { ...PAGE_CTX, moduleKey: 'sela-client-request' },
+    // The separate import page was folded into sela-provider-page; its old key is no longer accepted.
+    { ...PAGE_CTX, moduleKey: 'sela-release-import' },
     { ...PAGE_CTX, extension: { type: 'jira:issuePanel', project: { key: 'SL' } } },
   ];
   for (const ctx of portal) {
@@ -439,7 +441,7 @@ test('a call from the portal module is denied in both modes without building the
 });
 
 test('project page calls pass the module check with or without a module key', async () => {
-  for (const ctx of [PAGE_CTX, { ...PAGE_CTX, moduleKey: 'sela-release-import' }, { accountId: 'runtime-user', extension: { project: { key: 'SL' } } }]) {
+  for (const ctx of [PAGE_CTX, { ...PAGE_CTX, moduleKey: 'sela-provider-page' }, { accountId: 'runtime-user', extension: { project: { key: 'SL' } } }]) {
     const res = await handleImportRelease({ mode: 'sample', versionId: '10001' }, ctx, { livePort: () => fakeJira({}).port });
     assert.equal(res.state, 'imported');
   }

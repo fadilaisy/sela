@@ -6,7 +6,7 @@ only "select one release"; portal prerequisites and invitations are SCRUM-90.
 
 ## What it does
 
-- Project page **Sela release import** (UI Kit, `src/frontend/release-import.jsx`).
+- **Import release** inside the Sela project page (Custom UI,
 - Resolver operations `provider.listReleases` and `provider.importRelease`
   (`src/index.ts`, handled in `src/release/handlers.ts`). The project comes from
   the page context and the account id from the Forge runtime, never from the
@@ -52,17 +52,13 @@ forge deploy -e development
 forge install -e development --site <test-site>.atlassian.net --product jira
 ```
 
-If `forge lint` rejects two `jira:projectPage` modules, point
-`sela-provider-page` at `resource: release-import` with `render: native` and
-remove the `sela-release-import` entry.
-
 ## Reproduce the live read
 
 1. On the test site, create a project (for example key `SL`) and a release.
 2. Add a few issues to the release: some with original/remaining estimates or
    story points, at least one with none, and one "Blocks" link (one of them to
    an issue outside the release).
-3. Open the project, choose **Sela release import** in the sidebar and allow
+3. Open the project, choose **Sela** in the sidebar, press **Import release**
    access when Forge asks (this is the asUser consent).
 4. Pick the release and press **Import release**. Every issue is listed. Missing
    estimates show **Unknown**, and the summary line counts pages, unknown
@@ -79,7 +75,7 @@ Not yet verified on a live site.
 
 1. Give a second test account (user B) Browse Projects in the project but not
    Administer Projects (for example the Member role, not Administrator).
-2. User B opens **Sela release import** and allows access when Forge asks.
+2. User B opens **Sela** → **Import release** and allows access when Forge asks.
 3. Expected: **Access denied** on load, reason `not_provider`, and no release
    list or issue table. Switching to sample data still works.
 4. Take a screenshot for the SCRUM-91 evidence.
@@ -89,7 +85,7 @@ user without Browse Projects cannot open the project page at all, because Jira
 blocks it before the app runs. To show the app's own denied state:
 
 1. Use a provider test account (user C) or user B with Administer Projects.
-2. They open **Sela release import**, allow access when Forge asks, and load
+2. They open **Sela** → **Import release**, allow access when Forge asks, and load
    the release list once, so the consent prompt is out of the way.
 3. An admin removes their Browse Projects for that project (permission scheme
    or project role).
