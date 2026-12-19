@@ -2,13 +2,14 @@
 // checkbox. Acceptance records the client's decision only; the provider confirms
 // separately and nothing in Jira changes until then (F6).
 import { useId, useState } from 'react';
-import { formatShortDate } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
+import { formatMoney, formatShortDate } from '../../../ui/format.ts';
+import { Button, Card, HoldToConfirm, Money, Notice } from '../../../ui/primitives/index.ts';
 import { acceptOffer, expiryDate } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { laterReleaseName, movesText, staying } from '../text.ts';
 import { ErrorNotice, StatusPill, useReachable } from './common.tsx';
+import { playResultArrival } from './Result.tsx';
 
 export function AcceptScreen() {
   const app = useClientApp();
@@ -18,6 +19,7 @@ export function AcceptScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const reasonId = useId();
   const consentId = useId();
+  const consentStateId = useId();
   const offer = view.offer;
   const option = offer?.options.find((o) => o.optionId === selectedOptionId) ?? null;
   const release = view.lastAgreed.releaseName;
@@ -43,6 +45,7 @@ export function AcceptScreen() {
     }
     app.setAcceptedOptionId(option.optionId);
     await app.reload();
+    playResultArrival();
     navigate('result');
   };
 
@@ -108,7 +111,7 @@ export function AcceptScreen() {
             ))}
           </div>
           <p className="sela-proposal__total">
-            Added to your fixed price: <Money value={option.customerPrice} />
+            Added to your fixed price: <Money value={option.customerPrice} animate />
           </p>
           {option.assumptions.length > 0 && (
             <div className="sela-stack sela-stack--tight">
@@ -118,35 +121,38 @@ export function AcceptScreen() {
               </ul>
             </div>
           )}
-          <form
-            className="sela-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
+          {/* Accepting is the hold below; the form never submits on its own. */}
+          <form className="sela-form" onSubmit={(e) => e.preventDefault()}>
             <label className="sela-consent" htmlFor={consentId}>
               <input
                 id={consentId}
                 type="checkbox"
                 checked={consented}
                 disabled={!!block}
+                aria-describedby={consentStateId}
                 onChange={(e) => setConsented(e.target.checked)}
               />
               <span>
                 I agree to add <Money value={option.customerPrice} inline /> to the fixed price and {movesText(option)}.
               </span>
             </label>
-            {formError && <p role="alert" className="sela-field__error">{formError}</p>}
+            {/* Live feedback on the consent state, in neutral text: what the tick unlocks. */}
+            <span id={consentStateId} className="sela-field__hint">
+              {block ? 'This offer can no longer be accepted.' : consented ? 'Ticked. Hold Accept offer to send your answer.' : 'Tick the box to accept this option.'}
+            </span>
+            {formError && <p role="alert" className="sela-field__error sela-appear">{formError}</p>}
             <div className="sela-actions">
-              <Button
-                type="submit"
-                variant="primary"
+              {/* Outward: your answer goes to the provider. Hold to accept, or confirm in two steps. */}
+              <HoldToConfirm
+                onConfirm={submit}
                 disabled={!!block || !consented || busy}
-                aria-describedby={block ? reasonId : undefined}
+                prompt={`Accept ${option.label} for ${formatMoney(option.customerPrice)} now? Your provider is told at once.`}
+                confirmLabel="Yes, accept"
+                doneHint="Sending your answer"
+                disabledHint={block ? block.message : busy ? 'Working' : 'Tick the box above to accept'}
               >
                 Accept offer
-              </Button>
+              </HoldToConfirm>
               <Button disabled={!!block || busy} aria-describedby={block ? reasonId : undefined} onClick={() => navigate('counter')}>
                 Ask for a new offer
               </Button>

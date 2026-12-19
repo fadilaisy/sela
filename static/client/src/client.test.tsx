@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClientRequestView, ProviderRequestView } from '../../../src/shared/api.ts';
 import type { ClientPortal, SampleScenario, SelaClient } from '../../ui/data/contract.ts';
 import { createSampleClient } from '../../ui/data/sample-client.ts';
@@ -49,6 +49,40 @@ async function goAccept(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Accept this option' }));
   await screen.findByRole('heading', { level: 1, name: 'Accept the offer' });
 }
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/**
+ * Hold-to-confirm: press and keep holding (1.2 s) until `until` resolves, then let go.
+ * A plain click is too short and never confirms.
+ */
+async function hold(user: User, button: HTMLElement, until: () => Promise<unknown>) {
+  await user.pointer({ keys: '[MouseLeft>]', target: button });
+  await until();
+  await user.pointer({ keys: '[/MouseLeft]' });
+}
+const LONG = { timeout: 3000 };
+
+/** jsdom has no matchMedia; these tests opt in to "motion allowed" to watch the animation. */
+function allowMotion() {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+afterEach(() => {
+  delete (window as { matchMedia?: unknown }).matchMedia;
+});
 
 /** Strings that exist only in the provider view: issue keys, skills, hours, rates, costs, notes. */
 function forbiddenFor(view: ProviderRequestView): (string | RegExp)[] {
@@ -153,8 +187,9 @@ describe('stale and expired offers cannot be submitted (N4, T12)', () => {
     const { user, portal } = await open('stale');
     await goAccept(user);
     await user.click(screen.getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: 'Accept offer' }));
-    await screen.findByRole('heading', { level: 2, name: 'This offer is out of date' });
+    await hold(user, screen.getByRole('button', { name: 'Accept offer' }), () =>
+      screen.findByRole('heading', { level: 2, name: 'This offer is out of date' }, LONG),
+    );
     expect(screen.getByText('Offer out of date')).toBeTruthy();
     const accept = screen.getByRole('button', { name: 'Accept offer' }) as HTMLButtonElement;
     expect(accept.disabled).toBe(true);
@@ -215,8 +250,12 @@ describe('acceptance, pending and verified (F6, F13, F14)', () => {
     expect(summary.textContent).toContain('Advanced reports');
     expect(summary.textContent).toContain('Dec 23');
     await user.click(consent);
+    expect(accept.disabled).toBe(false);
+    // A click is not a hold: nothing is accepted.
     await user.click(accept);
-    await screen.findByRole('heading', { level: 1, name: 'Waiting for provider confirmation' });
+    expect(title()).toBe('Accept the offer');
+    expect(portal.sample!.calls).not.toContain('client.acceptOption');
+    await hold(user, accept, () => screen.findByRole('heading', { level: 1, name: 'Waiting for provider confirmation' }, LONG));
 
     const ops = portal.sample!.calls;
     // Everything after the acceptance is the client app's own traffic: client.* only.
@@ -268,6 +307,91 @@ describe('acceptance, pending and verified (F6, F13, F14)', () => {
   });
 });
 
+describe('C4 connected progress while it animates', () => {
+  /** Every DOM state while `act` runs: the drawn track steps and whether anything says "verified". */
+  async function watch(run: () => Promise<void>) {
+    const frames: { steps: string; verified: boolean; success: boolean }[] = [];
+    const snap = () => {
+      const steps = [...document.querySelectorAll('.sela-htrack__step')].map((li) => /is-(\w+)/.exec(li.className)![1]).join(',');
+      frames.push({
+        steps,
+        verified: /verif/i.test(pageText()),
+        success: !!document.querySelector('.sela-pill--success, .sela-notice--success'),
+      });
+    };
+    const mo = new MutationObserver(snap);
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    try {
+      await run();
+    } finally {
+      mo.disconnect();
+    }
+    snap();
+    return frames;
+  }
+
+  it('never shows "Verified" before the last step is drawn, and walks the steps in order', async () => {
+    allowMotion();
+    const { user, portal } = await open('confirmed');
+    const frames = await watch(async () => {
+      await user.click(screen.getByRole('button', { name: 'Play the provider: update the plan' }));
+      await screen.findByRole('heading', { level: 1, name: 'Advanced reports is in the Launch Dec 23 launch' }, LONG);
+    });
+    expect((await clientView(portal)).status).toBe('Verified');
+    // While the track still moves, nothing says verified and nothing is green.
+    for (const f of frames.filter((f) => f.steps !== 'done,done,done,done')) {
+      expect(f.verified, f.steps).toBe(false);
+      expect(f.success, f.steps).toBe(false);
+    }
+    // It did animate: the steps after "confirmed" were drawn one at a time, in order.
+    const seen = [...new Set(frames.map((f) => f.steps))];
+    expect(seen).toEqual(['done,done,current,todo', 'done,done,done,todo', 'done,done,done,current', 'done,done,done,done']);
+    expect(frames.at(-1)!.verified).toBe(true);
+    expect(within(screen.getByRole('region', { name: 'Provider confirmation' })).getByText('Verified').className).toContain('sela-pill--success');
+  });
+
+  it('never shows "Verified" while the provider confirm step animates in', async () => {
+    allowMotion();
+    const { user } = await open('accepted');
+    const frames = await watch(async () => {
+      await user.click(screen.getByRole('button', { name: 'Play the provider: confirm' }));
+      await screen.findByRole('heading', { level: 1, name: 'Updating your plan' }, LONG);
+      await waitFor(() => expect(document.querySelectorAll('.sela-htrack__step.is-current')).toHaveLength(1), LONG);
+      await waitFor(() => expect(document.querySelectorAll('.sela-htrack__step')[2].className).toContain('is-current'), LONG);
+    });
+    expect(frames.some((f) => f.verified || f.success)).toBe(false);
+    expect([...new Set(frames.map((f) => f.steps))]).toEqual(['done,current,todo,todo', 'done,done,todo,todo', 'done,done,current,todo']);
+  });
+
+  it('opens C4 with "You accepted" completing after the hold on C3, never verified', async () => {
+    allowMotion();
+    const { user } = await open('atlas');
+    await goAccept(user);
+    await user.click(screen.getByRole('checkbox'));
+    const frames = await watch(async () => {
+      await hold(user, screen.getByRole('button', { name: 'Accept offer' }), () =>
+        screen.findByRole('heading', { level: 1, name: 'Waiting for provider confirmation' }, LONG),
+      );
+      await waitFor(() => expect(document.querySelectorAll('.sela-htrack__step')[1].className).toContain('is-current'), LONG);
+    });
+    const steps = [...new Set(frames.map((f) => f.steps).filter(Boolean))];
+    expect(steps).toEqual(['current,todo,todo,todo', 'done,todo,todo,todo', 'done,current,todo,todo']);
+    expect(frames.some((f) => f.verified || f.success)).toBe(false);
+  });
+
+  it('shows the final state at once with prefers-reduced-motion', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
+    });
+    const { user } = await open('confirmed');
+    await user.click(screen.getByRole('button', { name: 'Play the provider: update the plan' }));
+    await screen.findByRole('heading', { level: 1, name: 'Advanced reports is in the Launch Dec 23 launch' });
+    expect([...document.querySelectorAll('.sela-htrack__step')].every((li) => li.className.includes('is-done'))).toBe(true);
+  });
+});
+
 describe('counter, withdraw and cancellation', () => {
   it('protecting a feature an option moves turns accept into a counter with a message', async () => {
     const { user, portal } = await open('two-options');
@@ -298,10 +422,26 @@ describe('counter, withdraw and cancellation', () => {
     const { user, portal } = await open('atlas');
     await user.click(screen.getByRole('button', { name: 'Withdraw request' }));
     await screen.findByRole('heading', { level: 2, name: 'Withdraw this request?' });
-    await user.click(screen.getByRole('button', { name: 'Withdraw' }));
-    await screen.findByRole('heading', { level: 2, name: 'You withdrew this request' });
+    const withdraw = screen.getByRole('button', { name: 'Withdraw request' });
+    // A click is not a hold: the request stays open.
+    await user.click(withdraw);
+    expect(screen.getByRole('heading', { level: 2, name: 'Withdraw this request?' })).toBeTruthy();
+    expect(portal.sample!.calls).not.toContain('client.withdraw');
+    await hold(user, withdraw, () => screen.findByRole('heading', { level: 2, name: 'You withdrew this request' }, LONG));
     expect(screen.getByText('Withdrawn')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Withdraw request|Compare/ })).toBeNull();
+    expect((await providerView(portal)).request.state).toBe('Withdrawn');
+  });
+
+  it('withdraws with the screen-reader two-step confirm instead of a hold', async () => {
+    const { user, portal } = await open('atlas');
+    await user.click(screen.getByRole('button', { name: 'Withdraw request' }));
+    await screen.findByRole('heading', { level: 2, name: 'Withdraw this request?' });
+    await user.click(screen.getByRole('button', { name: 'Confirm in two steps' }));
+    const ask = screen.getByRole('group', { name: /^Withdraw Advanced reports now\?/ });
+    expect(portal.sample!.calls).not.toContain('client.withdraw');
+    await user.click(within(ask).getByRole('button', { name: 'Yes, withdraw' }));
+    await screen.findByRole('heading', { level: 2, name: 'You withdrew this request' });
     expect((await providerView(portal)).request.state).toBe('Withdrawn');
   });
 
@@ -309,11 +449,16 @@ describe('counter, withdraw and cancellation', () => {
     const { user, portal } = await open('accepted');
     await user.click(screen.getByRole('button', { name: 'Ask to cancel' }));
     await screen.findByRole('heading', { level: 2, name: 'Ask to cancel your acceptance?' });
-    await user.click(screen.getByRole('button', { name: 'Send cancellation request' }));
-    expect(screen.getByRole('alert').textContent).toContain('Say why');
+    // No reason, no request: the hold stays off and says why.
+    const send = screen.getByRole('button', { name: 'Request cancellation' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(document.getElementById(send.getAttribute('aria-describedby')!)!.textContent).toContain('Say why');
+    expect(screen.getByText('Say why you want to cancel, so your provider can review it.')).toBeTruthy();
     await user.type(screen.getByLabelText('Why do you want to cancel?'), 'Budget was cut.');
-    await user.click(screen.getByRole('button', { name: 'Send cancellation request' }));
-    await screen.findByText('Cancellation requested');
+    expect(send.disabled).toBe(false);
+    await user.click(send);
+    expect(portal.sample!.calls).not.toContain('client.requestCancellation');
+    await hold(user, send, () => screen.findByText('Cancellation requested', undefined, LONG));
     expect(portal.sample!.calls).toContain('client.requestCancellation');
     expect(portal.sample!.calls).not.toContain('client.withdraw');
     const provider = (await providerView(portal)) as ProviderRequestView & { consentAudit?: { cancellationRequests: unknown[] } };
@@ -366,8 +511,10 @@ describe('keyboard compare and select', () => {
     await user.keyboard(' ');
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Accept offer' }));
-    await user.keyboard('{Enter}');
-    await screen.findByRole('heading', { level: 1, name: 'Waiting for provider confirmation' });
+    // Hold Enter until the bar fills (a tap of Enter is too short).
+    await user.keyboard('{Enter>}');
+    await screen.findByRole('heading', { level: 1, name: 'Waiting for provider confirmation' }, LONG);
+    await user.keyboard('{/Enter}');
     expect(screen.getByRole('region', { name: 'Your decision' }).textContent).toContain(second.label);
     await waitFor(() => expect(portal.sample!.calls).toContain('client.acceptOption'));
     const provider = await providerView(portal);

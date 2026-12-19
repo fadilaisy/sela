@@ -99,17 +99,20 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shownStatus, setShownStatus] = useState<Load['status']>('loading');
-  const [skeletonLeaving, setSkeletonLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<Load['status'] | null>(null);
+  const lastError = useRef('');
+  if (load.status === 'error') lastError.current = load.message;
   if (shownStatus !== load.status) {
-    // Derived during render so the skeleton never unmounts between loading and its fade.
+    // Derived during render so the old state never unmounts before its fade. Any
+    // state but the workspace itself fades out (skeleton, empty, denied, error).
     setShownStatus(load.status);
-    setSkeletonLeaving(shownStatus === 'loading' && motionAllowed());
+    setLeaving(shownStatus !== 'ready' && motionAllowed() ? shownStatus : null);
   }
   useEffect(() => {
-    if (!skeletonLeaving) return;
-    const t = setTimeout(() => setSkeletonLeaving(false), DUR + 100);
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(null), DUR + 100);
     return () => clearTimeout(t);
-  }, [skeletonLeaving]);
+  }, [leaving]);
   const requestId = client.defaultRequestId;
   const loadSeq = useRef(0);
 
@@ -197,14 +200,14 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
 
   const sample = client.mode === 'sample';
-  let body: ReactNode = null;
-  if (load.status === 'empty') {
-    body = <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
-  } else if (load.status === 'denied') {
-    body = <DeniedState sample={sample} />;
-  } else if (load.status === 'error' || (load.status === 'ready' && !app)) {
-    body = <LoadError sample={sample} message={load.status === 'error' ? load.message : 'Loading'} onRetry={() => void reload()} />;
-  } else if (app) {
+  const stateScreen = (status: Load['status'], message: string): ReactNode => {
+    if (status === 'loading') return <LoadingScreen sample={sample} />;
+    if (status === 'empty') return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
+    if (status === 'denied') return <DeniedState sample={sample} />;
+    return <LoadError sample={sample} message={message} onRetry={() => void reload()} />;
+  };
+  let body: ReactNode;
+  if (load.status === 'ready' && app) {
     body = (
       <Ctx.Provider value={app}>
         {app.screen === 'overview' && <Overview />}
@@ -213,21 +216,24 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
         {app.screen === 'confirm' && <Confirm />}
       </Ctx.Provider>
     );
+  } else {
+    body = stateScreen(load.status, load.status === 'error' ? load.message : 'Loading');
   }
-  // Skeleton to content: the skeleton stays on top for one fade while the content
-  // fades in underneath, then leaves. Instant without motion.
-  const loading = load.status === 'loading';
+  // One state to the next (skeleton to content, empty to sample data, error to a
+  // retry): the old state stays on top for one fade while the new one fades in
+  // underneath, then leaves. Instant without motion.
   return (
     <div className="sela-reveal">
-      {body && <div className="sela-reveal__content">{body}</div>}
-      {(loading || skeletonLeaving) && (
+      <div key={load.status} className="sela-reveal__content">{body}</div>
+      {leaving && (
         <div
-          key="skeleton"
-          className={loading ? undefined : 'sela-reveal__skeleton'}
-          aria-hidden={loading ? undefined : true}
-          onAnimationEnd={(e) => e.target === e.currentTarget && setSkeletonLeaving(false)}
+          key={`leaving-${leaving}`}
+          className="sela-reveal__skeleton"
+          aria-hidden="true"
+          ref={(el) => el?.setAttribute('inert', '')}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setLeaving(null)}
         >
-          <LoadingScreen sample={sample} />
+          {stateScreen(leaving, lastError.current)}
         </div>
       )}
     </div>

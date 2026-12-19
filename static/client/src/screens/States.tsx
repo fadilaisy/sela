@@ -1,22 +1,39 @@
 // Loading, denied (CDenied), empty and load-error states of the client portal.
-import { Button, Card, Notice, Skeleton } from '../../../ui/primitives/index.ts';
+import { Button, Card, Notice, PageFrame, Skeleton, type Step } from '../../../ui/primitives/index.ts';
 import { ClientPage } from '../shell.tsx';
 
+const STEPS: Step[] = ['Request', 'Compare', 'Accept', 'Result'].map((label) => ({ key: label, label, state: 'todo' }));
+
+/**
+ * Same geometry as C1 (summary line, stepper, one centered card with a big price,
+ * facts and milestones), so the skeleton cross-fades into the request without a jump.
+ */
 export function LoadingScreen({ sample }: { sample: boolean }) {
   return (
-    <ClientPage screen="request" stage="request" title="Loading your request" sample={sample} showStepper={false} busy>
-      <div className="sela-split">
-        <Card className="sela-split__main" title="Offer" aria-busy="true">
-          <Skeleton width={96} height={28} />
-          <Skeleton width="80%" />
+    <PageFrame
+      stage="request"
+      breadcrumb="Help center / My requests"
+      title="Loading your request"
+      sub={<Skeleton width={280} />}
+      steps={STEPS}
+      sample={sample}
+      busy
+    >
+      <div className="sela-center">
+        <Card className="sela-contract" title="Offer" aria-busy="true">
+          <Skeleton width={120} height={40} />
           <Skeleton width="60%" />
-        </Card>
-        <Card as="aside" className="sela-split__side" title="Your request" aria-busy="true">
-          <Skeleton width="90%" />
+          <Skeleton width="80%" />
           <Skeleton width="70%" />
+          <div className="sela-contract__section">
+            <Skeleton width={200} height={16} />
+            <Skeleton width="50%" />
+            <Skeleton width="40%" />
+            <Skeleton width="45%" />
+          </div>
         </Card>
       </div>
-    </ClientPage>
+    </PageFrame>
   );
 }
 

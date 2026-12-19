@@ -3,7 +3,7 @@
 // with the plan's milestones and the request below it.
 import type { ReactNode } from 'react';
 import { formatShortDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice, Timeline } from '../../../ui/primitives/index.ts';
+import { Button, Card, CrossFade, Money, Notice, Timeline } from '../../../ui/primitives/index.ts';
 import { hasAccepted } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
@@ -21,7 +21,7 @@ function OfferCard({ children }: Sections) {
   return (
     <Card className="sela-contract" title={`Offer ${offer.version}${many ? ` · ${offer.options.length} options` : ''}`}>
       <div className="sela-offer-price">
-        <span className="sela-offer-price__amount"><Money value={(many ? lowest : first).customerPrice} /></span>
+        <span className="sela-offer-price__amount"><Money value={(many ? lowest : first).customerPrice} animate /></span>
         <span className="sela-muted">{many ? 'added to your fixed price, for the lowest option' : 'added to your fixed price'}</span>
       </div>
       <OptionFacts offer={offer} option={first} showPrice={false} />
@@ -130,11 +130,12 @@ export function RequestScreen() {
     </>
   );
   let main;
-  if (view.status === 'Withdrawn') main = <WithdrawnCard>{sections}</WithdrawnCard>;
-  else if (hasAccepted(view)) main = <AnsweredCard>{sections}</AnsweredCard>;
-  else if (blocked && (view.offer || staleOffer)) main = <BlockedOfferCard>{sections}</BlockedOfferCard>;
-  else if (view.offer) main = <OfferCard>{sections}</OfferCard>;
-  else main = <WaitingCard>{sections}</WaitingCard>;
+  let kind: string;
+  if (view.status === 'Withdrawn') [kind, main] = ['withdrawn', <WithdrawnCard>{sections}</WithdrawnCard>];
+  else if (hasAccepted(view)) [kind, main] = ['answered', <AnsweredCard>{sections}</AnsweredCard>];
+  else if (blocked && (view.offer || staleOffer)) [kind, main] = ['blocked', <BlockedOfferCard>{sections}</BlockedOfferCard>];
+  else if (view.offer) [kind, main] = [`offer-${view.offer.revisionId}`, <OfferCard>{sections}</OfferCard>];
+  else [kind, main] = ['waiting', <WaitingCard>{sections}</WaitingCard>];
   return (
     <ClientPage
       screen="request"
@@ -149,7 +150,8 @@ export function RequestScreen() {
     >
       <ErrorNotice />
       {/* Mobbin: Upwork contract waiting (centered single card: status pill by the title, big price, milestones) */}
-      <div className="sela-center">{main}</div>
+      {/* The waiting card turns into the offer when it arrives (and an offer into its next state): a cross-fade in place. */}
+      <CrossFade k={kind} className="sela-center">{main}</CrossFade>
     </ClientPage>
   );
 }

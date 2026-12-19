@@ -101,7 +101,7 @@
 .sela-track li {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .sela-track__bar {
   height: 4px;
@@ -143,7 +143,7 @@
 .sela-bars__track {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin-top: 4px;
 }
 .sela-bars__fill {
@@ -365,7 +365,7 @@
 .sela-preview__price {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .sela-preview__amount {
   font-family: var(--sela-mono);
@@ -384,7 +384,7 @@
 .sela-groups li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .sela-groups__label {
   display: inline-flex;
@@ -415,7 +415,8 @@
   gap: 8px;
   padding: 20px 24px;
   border: 1px solid var(--sela-hairline);
-  border-radius: var(--sela-radius-card);
+  /* Inside the P1 card: the inner radius, never the card's own. */
+  border-radius: var(--sela-radius);
   box-shadow: inset 4px 0 0 var(--sela-ink);
 }
 .sela-todo.is-warning {
@@ -482,7 +483,7 @@
 .sela-activity__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   padding-top: 2px;
 }
 
@@ -494,8 +495,8 @@
 .sela-prop {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
+  gap: 4px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--sela-hairline);
 }
 .sela-prop:first-child {
@@ -705,13 +706,13 @@
   display: flex;
   gap: 16px;
   align-items: center;
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--sela-hairline);
   background: var(--sela-sunken);
 }
 .sela-frame__dots {
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
 }
 .sela-frame__dots span {
   width: 10px;
@@ -752,7 +753,7 @@
 .sela-total {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   padding-top: 16px;
   border-top: 1px solid var(--sela-hairline);
 }
@@ -793,6 +794,14 @@
 .sela-actions--stack {
   flex-direction: column;
   align-items: stretch;
+}
+/* In a stacked action column the hold hint sits right under its button. */
+.sela-actions--stack .sela-hold__hint {
+  order: 0;
+  flex-basis: auto;
+}
+.sela-total__amount .sela-money {
+  font-weight: inherit;
 }
 /* Figure labels: read by screen readers on desktop (the column header shows them), visible on phone */
 .sela-mobile-label {

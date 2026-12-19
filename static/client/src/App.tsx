@@ -1,9 +1,11 @@
 // Client Custom UI (JSM portal): C1 request -> C2 compare -> C3 accept -> C4 result,
 // plus waiting, stale, expired, counter, withdraw, denied and loading states.
 // It only ever receives ClientRequestView (F8, F10) through the client.* operations.
+import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiResult, ClientOffer, ClientRequestView } from '../../../src/shared/api.ts';
 import type { ClientPortal } from '../../ui/data/contract.ts';
+import { DUR, motionAllowed } from '../../ui/motion.ts';
 import { decisionBlock, hasAccepted, type Block } from './actions.ts';
 import type { Screen } from './shell.tsx';
 import { RequestScreen } from './screens/Request.tsx';
@@ -79,6 +81,20 @@ export function App({ portal, initialScreen }: AppProps) {
   const [note, setNote] = useState<Note>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shownStatus, setShownStatus] = useState<Load['status']>('loading');
+  const [leaving, setLeaving] = useState<Load['status'] | null>(null);
+  const lastError = useRef('');
+  if (load.status === 'error') lastError.current = load.message;
+  if (shownStatus !== load.status) {
+    // Derived during render so the old state never unmounts before its fade.
+    setShownStatus(load.status);
+    setLeaving(shownStatus !== 'ready' && motionAllowed() ? shownStatus : null);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(null), DUR + 100);
+    return () => clearTimeout(t);
+  }, [leaving]);
   const requestId = portal.defaultRequestId;
   const seq = useRef(0);
 
@@ -156,20 +172,41 @@ export function App({ portal, initialScreen }: AppProps) {
   }, [portal, view, screen, reload, liveStale, staleRevisionId, selectedOptionId, protectedIds, acceptedOptionId, note, error, busy]);
 
   const sample = portal.mode === 'sample';
-  if (load.status === 'loading') return <LoadingScreen sample={sample} />;
-  if (load.status === 'denied') return <DeniedScreen sample={sample} />;
-  if (load.status === 'empty') return <EmptyScreen sample={sample} />;
-  if (load.status === 'error' || !app) {
-    return <LoadErrorScreen sample={sample} message={load.status === 'error' ? load.message : 'Loading'} onRetry={() => void reload()} />;
-  }
+  const stateScreen = (status: Load['status'], message: string): ReactNode => {
+    if (status === 'loading') return <LoadingScreen sample={sample} />;
+    if (status === 'denied') return <DeniedScreen sample={sample} />;
+    if (status === 'empty') return <EmptyScreen sample={sample} />;
+    return <LoadErrorScreen sample={sample} message={message} onRetry={() => void reload()} />;
+  };
+  const body =
+    load.status === 'ready' && app ? (
+      <Ctx.Provider value={app}>
+        {app.screen === 'request' && <RequestScreen />}
+        {app.screen === 'compare' && <CompareScreen />}
+        {app.screen === 'counter' && <CounterScreen />}
+        {app.screen === 'accept' && <AcceptScreen />}
+        {app.screen === 'result' && <ResultScreen />}
+        {app.screen === 'withdraw' && <WithdrawScreen />}
+      </Ctx.Provider>
+    ) : (
+      stateScreen(load.status, load.status === 'error' ? load.message : 'Loading')
+    );
+  // Skeleton to content (and error to a retry): the old state stays on top for one
+  // fade while the new one fades in underneath, in the same place. Instant without motion.
   return (
-    <Ctx.Provider value={app}>
-      {app.screen === 'request' && <RequestScreen />}
-      {app.screen === 'compare' && <CompareScreen />}
-      {app.screen === 'counter' && <CounterScreen />}
-      {app.screen === 'accept' && <AcceptScreen />}
-      {app.screen === 'result' && <ResultScreen />}
-      {app.screen === 'withdraw' && <WithdrawScreen />}
-    </Ctx.Provider>
+    <div className="sela-reveal">
+      <div key={load.status} className="sela-reveal__content">{body}</div>
+      {leaving && (
+        <div
+          key={`leaving-${leaving}`}
+          className="sela-reveal__skeleton"
+          aria-hidden="true"
+          ref={(el) => el?.setAttribute('inert', '')}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setLeaving(null)}
+        >
+          {stateScreen(leaving, lastError.current)}
+        </div>
+      )}
+    </div>
   );
 }
