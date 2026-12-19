@@ -137,6 +137,7 @@ export function ReleaseImport({ invoke, onBack, backLabel = 'Back to change requ
 
   // After a denied or failed import, hide the earlier release list and permissions too.
   const importBlocked = result !== null && result.state !== 'imported';
+  const listBlocked = list !== null && list.state !== 'listed';
   const listed = list?.state === 'listed' && !importBlocked ? list : null;
   const data = result?.state === 'imported' ? result.data : null;
   const sample = mode === 'sample';
@@ -170,7 +171,16 @@ export function ReleaseImport({ invoke, onBack, backLabel = 'Back to change requ
                 {String(listed.actor.permissions.EDIT_ISSUES)} · Schedule issues: {String(listed.actor.permissions.SCHEDULE_ISSUES)}
               </span>
               <label htmlFor={selectId} className="sela-card__title">Release</label>
-              <select id={selectId} className="sela-import__select" value={versionId} onChange={(e) => setVersionId(e.target.value)} disabled={busy}>
+              <select
+                id={selectId}
+                className="sela-import__select"
+                value={versionId}
+                onChange={(e) => {
+                  setVersionId(e.target.value);
+                  setResult(null);
+                }}
+                disabled={busy}
+              >
                 <option value="">Choose one release</option>
                 {listed.releases.map((r) => (
                   <option key={r.id} value={r.id}>{r.released ? `${r.name} (released)` : r.name}</option>
@@ -186,7 +196,7 @@ export function ReleaseImport({ invoke, onBack, backLabel = 'Back to change requ
         )}
 
         <Outcome result={result && result.state !== 'imported' ? result : null} />
-        {importBlocked && (
+        {(listBlocked || importBlocked) && (
           <div className="sela-actions">
             <Button onClick={() => void loadReleases(mode)} disabled={busy}>Check access again</Button>
           </div>

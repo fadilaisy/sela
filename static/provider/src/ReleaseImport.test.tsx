@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { handleImportRelease, handleListReleases, type ForgeContext } from '../../../src/release/handlers.ts';
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import { App } from './App.tsx';
-import type { ImportInvoke } from './screens/ReleaseImport.tsx';
+import { ReleaseImport, type ImportInvoke } from './screens/ReleaseImport.tsx';
 
 const PAGE_CTX: ForgeContext = { accountId: 'runtime-user', cloudId: 'site-1', extension: { type: 'jira:projectPage', project: { key: 'SL' } } };
 const deps = {
@@ -65,5 +65,32 @@ describe('release import inside the Sela provider page', () => {
     await screen.findByText('Access denied');
     expect(screen.getByText(/not a Sela provider for this project/)).toBeTruthy();
     expect(screen.queryByLabelText('Release')).toBeNull();
+  });
+
+  it('can retry a failed release-list load without leaving the screen', async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    const invoke: ImportInvoke = async (key, payload) => {
+      if (++attempts === 1) throw new Error('temporary network interruption');
+      return serverInvoke(key, { ...payload, mode: 'sample' });
+    };
+    render(<ReleaseImport invoke={invoke} onBack={() => {}} />);
+    await screen.findByText('Import failed');
+    await user.click(screen.getByRole('button', { name: 'Check access again' }));
+    expect(await screen.findByLabelText('Release')).toBeTruthy();
+    expect(screen.queryByText('Import failed')).toBeNull();
+  });
+
+  it('clears the old import when the selected release changes', async () => {
+    const user = userEvent.setup();
+    const invoke: ImportInvoke = (key, payload) => serverInvoke(key, { ...payload, mode: 'sample' });
+    render(<ReleaseImport invoke={invoke} onBack={() => {}} />);
+    const select = (await screen.findByLabelText('Release')) as HTMLSelectElement;
+    await user.selectOptions(select, select.options[1].value);
+    await user.click(screen.getByRole('button', { name: 'Import release' }));
+    expect(await screen.findByRole('table')).toBeTruthy();
+    await user.selectOptions(select, '');
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Imported / })).toBeNull();
   });
 });
