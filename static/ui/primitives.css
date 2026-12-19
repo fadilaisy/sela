@@ -164,14 +164,34 @@ textarea {
   }
 }
 
-/* Stepper */
+/* Stepper. Desktop: numbered circles and labels joined by lines, filled in the
+   stage colour up to the current step. Phone: one rounded segmented track. */
+.sela-stepper {
+  position: relative;
+}
+.sela-stepper__summary,
+.sela-stepper__track {
+  display: none;
+}
+.sela-stepper__bar {
+  position: relative;
+}
 .sela-stepper ol {
+  position: relative;
+  z-index: 1;
   list-style: none;
+  margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
+  align-items: center;
+  gap: 12px;
   font-size: 13px;
+}
+.sela-stepper li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 .sela-stepper__item {
   display: inline-flex;
@@ -182,6 +202,8 @@ textarea {
   background: none;
   border: 0;
   padding: 0;
+  font: inherit;
+  white-space: nowrap;
   text-decoration: none;
 }
 button.sela-stepper__item {
@@ -207,53 +229,36 @@ button.sela-stepper__item:hover {
   font-size: 11px;
   flex: none;
 }
-.sela-stepper__count {
-  display: none;
-}
-@media (max-width: 480px) {
-  .sela-stepper ol {
-    flex-wrap: nowrap;
-    gap: 4px;
-    align-items: center;
-  }
-  .sela-stepper__item {
-    min-width: var(--sela-target);
-    min-height: var(--sela-target);
-    justify-content: center;
-  }
-  .sela-stepper__item--current {
-    padding-left: 12px;
-    justify-content: flex-start;
-    white-space: nowrap;
-  }
-  .sela-stepper__item:not(.sela-stepper__item--current) .sela-stepper__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  .sela-stepper__count {
-    display: inline;
-  }
-}
 .sela-stepper__item--current .sela-stepper__num {
   background: var(--stage-d2);
   border-color: var(--stage-d2);
   color: #ffffff;
   font-weight: 600;
 }
+/* Line between two steps: muted, with a stage-colour fill that grows from the
+   left once the step before it is done. */
+.sela-stepper__line {
+  width: 80px;
+  flex: 0 1 auto;
+  min-width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sela-silver);
+  overflow: hidden;
+}
+.sela-stepper__line-fill {
+  display: block;
+  height: 100%;
+  background: var(--stage-d2);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--sela-dur-slow) var(--sela-ease);
+}
+.sela-stepper__line[data-filled] .sela-stepper__line-fill {
+  transform: scaleX(1);
+}
 /* Connected progress: one filled marker slides from the previous step to the
    current one; the current number draws its own fill only until it is placed. */
-.sela-stepper {
-  position: relative;
-}
-.sela-stepper ol {
-  position: relative;
-  z-index: 1;
-}
 .sela-stepper__marker {
   position: absolute;
   top: 0;
@@ -266,6 +271,68 @@ button.sela-stepper__item:hover {
 }
 .sela-stepper[data-sliding] .sela-stepper__item--current .sela-stepper__num {
   background: transparent;
+}
+
+@media (max-width: 480px) {
+  /* "Step 2 of 4 · What-if" above one rounded track. */
+  .sela-stepper__summary {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--sela-muted);
+  }
+  .sela-stepper__now {
+    color: var(--sela-ink);
+    font-weight: 500;
+  }
+  .sela-stepper__track {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 999px;
+    background: var(--sela-sunken);
+    box-shadow: inset 0 0 0 1px var(--sela-hairline);
+    overflow: hidden;
+  }
+  .sela-stepper__fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--stage-d2);
+    transition: width var(--sela-dur-slow) var(--sela-ease);
+  }
+  /* Each step is one equal segment of the track: a 44px tall hit area over it. */
+  .sela-stepper ol {
+    gap: 0;
+  }
+  .sela-stepper li,
+  .sela-stepper li:last-child {
+    flex: 1 1 0;
+  }
+  .sela-stepper__item {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+  .sela-stepper__num,
+  .sela-stepper__line,
+  .sela-stepper__marker {
+    display: none;
+  }
+  .sela-stepper__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
 }
 
 /* Segmented control (radio group) */
@@ -949,6 +1016,8 @@ button.sela-stepper__item:hover {
 @media (prefers-reduced-motion: reduce) {
   .sela-seg__pill,
   .sela-stepper__marker,
+  .sela-stepper__fill,
+  .sela-stepper__line-fill,
   .sela-radio-cards__mark {
     transition: none;
   }
