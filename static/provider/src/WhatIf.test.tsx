@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import type { SampleScenario } from '../../ui/data/contract.ts';
 import { App } from './App.tsx';
@@ -153,17 +153,29 @@ describe('provider flow P1 to P4', () => {
     expect((screen.getByRole('button', { name: 'Publish to Maya' }) as HTMLButtonElement).disabled).toBe(true);
     await user.type(price, '250');
     expect(preview().textContent).toContain('$250');
-    await user.click(screen.getByRole('button', { name: 'Publish to Maya' }));
-
-    await screen.findByRole('heading', { level: 1, name: 'Offer sent to Maya' });
+    // Live feedback: an amount that isn't one shows the error while typing; the field stays neutral when valid.
+    await user.type(price, 'x');
+    expect(price.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(price.getAttribute('aria-describedby')!)!.textContent).toContain('Enter an amount');
+    await user.type(price, '{Backspace}');
+    expect(price.getAttribute('aria-invalid')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\bValid\b/);
+    // Publishing is outward (Maya sees it at once): a click is not enough, it takes a hold.
+    const publish = screen.getByRole('button', { name: 'Publish to Maya' });
+    await user.click(publish);
+    expect(screen.getByRole('heading', { level: 1, name: 'Publish Option A to Maya' })).toBeTruthy();
+    await user.pointer({ keys: '[MouseLeft>]', target: publish });
+    await screen.findByRole('heading', { level: 1, name: 'Offer sent to Maya' }, { timeout: 3000 });
+    await user.pointer({ keys: '[/MouseLeft]' });
     await user.click(screen.getByRole('button', { name: 'Maya accepts Option A' }));
     await screen.findByRole('heading', { level: 1, name: 'Confirm Option A for Maya' });
     const apply = screen.getByRole('button', { name: 'Confirm and apply' }) as HTMLButtonElement;
     expect(apply.disabled).toBe(true);
     await user.click(screen.getByLabelText(/I have 2 extra backend hours lined up/));
     expect(apply.disabled).toBe(false);
-    await user.click(apply);
-    await screen.findByRole('heading', { level: 1, name: 'Option A is applied and checked' });
+    // The live Jira write is hold-to-confirm: press and keep holding until the bar fills.
+    await user.pointer({ keys: '[MouseLeft>]', target: apply });
+    await screen.findByRole('heading', { level: 1, name: 'Option A is applied and checked' }, { timeout: 3000 });
     await waitFor(() => expect(screen.getAllByText('Read back, matches').length).toBe(6));
   });
 
@@ -194,5 +206,104 @@ describe('provider flow P1 to P4', () => {
   it('shows the denied state', async () => {
     render(<App client={createSampleClient({ scenario: 'denied' })} />);
     expect(await screen.findByRole('heading', { level: 1, name: "You can't open Sela in this project" })).toBeTruthy();
+  });
+});
+
+/** jsdom has no matchMedia; these tests opt in to "motion allowed" to watch the animation. */
+function allowMotion() {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: false, media: query, onchange: null,
+      addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+    }),
+  });
+}
+
+async function openAccepted() {
+  const client = createSampleClient();
+  const r = await client.invoke('provider.getWorkspace', { requestId: 'REQ-ATLAS-1' });
+  if (!r.ok) throw new Error();
+  const rev = r.data.revisions[0];
+  await client.invoke('client.acceptOption', {
+    requestId: 'REQ-ATLAS-1', revisionId: rev.revisionId, optionId: rev.options[0].optionId, expectedRevisionState: 'Published',
+  });
+  render(<App client={client} />);
+  await screen.findByRole('heading', { level: 1, name: /^Confirm .* for Maya$/ });
+  return client;
+}
+
+describe('hold to confirm and the live result', () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  it('publishes with the screen-reader two-step confirm instead of a hold', async () => {
+    const user = userEvent.setup();
+    const client = createSampleClient();
+    render(<App client={client} />);
+    await screen.findByRole('heading', { level: 1, name: 'Change requests' });
+    await user.click(screen.getByRole('button', { name: 'Open what-if' }));
+    await user.click(screen.getByRole('button', { name: 'Review and publish Option A' }));
+    await screen.findByRole('heading', { level: 1, name: 'Publish Option A to Maya' });
+    await user.click(screen.getByRole('button', { name: 'Confirm in two steps' }));
+    const ask = screen.getByRole('group', { name: /^Publish Option A to Maya now\?/ });
+    expect(client.sample!.calls).not.toContain('provider.publishRevision');
+    await user.click(within(ask).getByRole('button', { name: 'Yes, publish to Maya' }));
+    await screen.findByRole('heading', { level: 1, name: 'Offer sent to Maya' });
+    expect(client.sample!.calls).toContain('provider.publishRevision');
+  });
+
+  it('plays the check timeline in order after you confirm: applying, checking, verified', async () => {
+    allowMotion();
+    const user = userEvent.setup();
+    await openAccepted();
+    const staffing = screen.queryByLabelText(/hours lined up/);
+    if (staffing) await user.click(staffing);
+    const frames: { steps: string; title: string }[] = [];
+    const snap = () => {
+      const list = document.querySelector('ol[aria-label="Apply progress"]');
+      if (!list) return;
+      frames.push({
+        steps: [...list.querySelectorAll('.sela-timeline__item')].map((li) => /is-(\w+)/.exec(li.className)![1]).join(','),
+        title: screen.getByRole('heading', { level: 1 }).textContent ?? '',
+      });
+    };
+    const mo = new MutationObserver(snap);
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    await user.pointer({ keys: '[MouseLeft>]', target: screen.getByRole('button', { name: 'Confirm and apply' }) });
+    await screen.findByRole('heading', { level: 1, name: /is applied and checked$/ }, { timeout: 4000 });
+    mo.disconnect();
+    snap();
+    const seen = [...new Set(frames.map((f) => f.steps))];
+    expect(seen).toEqual([
+      'done,current,todo,todo',
+      'done,done,todo,todo',
+      'done,done,current,todo',
+      'done,done,done,todo',
+      'done,done,done,current',
+      'done,done,done,done',
+    ]);
+    // "Applied and checked" (and its green pill) only once the last step is drawn.
+    for (const f of frames.filter((f) => f.steps !== 'done,done,done,done')) expect(f.title).toMatch(/^Applying /);
+    expect(screen.getAllByText('Read back, matches').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Saved, checking')).toBeNull();
+  });
+
+  it('shows the result at once with prefers-reduced-motion', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
+    });
+    const user = userEvent.setup();
+    await openAccepted();
+    const staffing = screen.queryByLabelText(/hours lined up/);
+    if (staffing) await user.click(staffing);
+    await user.click(screen.getByRole('button', { name: 'Confirm in two steps' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, apply to Jira' }));
+    await screen.findByRole('heading', { level: 1, name: /is applied and checked$/ });
+    expect(document.querySelectorAll('ol[aria-label="Apply progress"] .is-done')).toHaveLength(4);
   });
 });

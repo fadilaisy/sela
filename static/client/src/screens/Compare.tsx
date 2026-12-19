@@ -61,6 +61,7 @@ export function CompareScreen() {
               value={option.optionId}
               onChange={selectOption}
               selectLabel="Select"
+              flipTrigger={offer.revisionId}
               options={offer.options.map((o) => ({
                 value: o.optionId,
                 content: <OptionPlan view={view} offer={offer} option={o} protectedIds={protectedIds} tags={optionTags(view, offer, o, protectedIds)} />,
@@ -117,7 +118,7 @@ export function CompareScreen() {
           </Card>
 
           {clash.length > 0 && (
-            <Notice title={`This option moves ${listText(clash)}`}>
+            <Notice className="sela-appear" title={`This option moves ${listText(clash)}`}>
               Protecting it means asking for a new offer instead of accepting this one.
             </Notice>
           )}

@@ -1,12 +1,14 @@
-// Loading state (P2Loading): skeleton rows plus a plain-language progress list.
-import { Card, Skeleton } from '../../../ui/primitives/index.ts';
-import { Page } from '../shell.tsx';
+// Loading state (P2Loading): skeleton rows plus a plain-language progress list. The
+// header keeps the loaded page's geometry (a summary line and the stage stepper with
+// no current step), so the skeleton cross-fades into the content without a jump.
+import { Card, PageFrame, Skeleton, type Step } from '../../../ui/primitives/index.ts';
 
 const WIDTHS = [140, 120, 112, 96, 128, 116, 104, 120];
+const STEPS: Step[] = ['Request', 'What-if', 'Offer', 'Confirm'].map((label) => ({ key: label, label, state: 'todo' }));
 
 export function LoadingScreen({ sample }: { sample: boolean }) {
   return (
-    <Page screen="whatif" breadcrumb="Sela" title="Loading the release" sample={sample} showStepper={false} busy>
+    <PageFrame stage="whatif" breadcrumb="Sela" title="Loading the release" sub={<Skeleton width={320} />} steps={STEPS} sample={sample} busy>
       <div className="sela-split">
         <Card flush title="Launch scope" className="sela-split__main" aria-busy="true">
           <div className="sela-rows">
@@ -30,6 +32,6 @@ export function LoadingScreen({ sample }: { sample: boolean }) {
           </ol>
         </Card>
       </div>
-    </Page>
+    </PageFrame>
   );
 }

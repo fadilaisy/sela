@@ -1,5 +1,6 @@
 // Provider Custom UI: P1 request overview -> P2 what-if -> P3 offer -> P4 confirm.
 // All data goes through SelaClient (bridge in Forge, in-memory sample elsewhere).
+import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiResult, ProviderRequestView } from '../../../src/shared/api.ts';
 import type { IsoDate } from '../../../src/shared/types.ts';
@@ -7,6 +8,7 @@ import type { SelaClient, UiOperationInput, UiOperationName, UiOperationOutput }
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import { currentRevision, draftRevision } from '../../ui/data/model.ts';
 import { addDays, dateInZone } from '../../ui/format.ts';
+import { DUR, motionAllowed } from '../../ui/motion.ts';
 import { initWhatIf, whatIfReducer, type WhatIfAction, type WhatIfInputs, type WhatIfState } from './whatif/engine.ts';
 import type { Plan } from '../../../src/solver/types.ts';
 import type { Screen } from './shell.tsx';
@@ -96,6 +98,21 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   const [pending, setPending] = useState<PendingOffer | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shownStatus, setShownStatus] = useState<Load['status']>('loading');
+  const [leaving, setLeaving] = useState<Load['status'] | null>(null);
+  const lastError = useRef('');
+  if (load.status === 'error') lastError.current = load.message;
+  if (shownStatus !== load.status) {
+    // Derived during render so the old state never unmounts before its fade. Any
+    // state but the workspace itself fades out (skeleton, empty, denied, error).
+    setShownStatus(load.status);
+    setLeaving(shownStatus !== 'ready' && motionAllowed() ? shownStatus : null);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(null), DUR + 100);
+    return () => clearTimeout(t);
+  }, [leaving]);
   const requestId = client.defaultRequestId;
   const loadSeq = useRef(0);
 
@@ -183,20 +200,42 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
 
   const sample = client.mode === 'sample';
-  if (load.status === 'loading') return <LoadingScreen sample={sample} />;
-  if (load.status === 'empty') {
-    return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
+  const stateScreen = (status: Load['status'], message: string): ReactNode => {
+    if (status === 'loading') return <LoadingScreen sample={sample} />;
+    if (status === 'empty') return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
+    if (status === 'denied') return <DeniedState sample={sample} />;
+    return <LoadError sample={sample} message={message} onRetry={() => void reload()} />;
+  };
+  let body: ReactNode;
+  if (load.status === 'ready' && app) {
+    body = (
+      <Ctx.Provider value={app}>
+        {app.screen === 'overview' && <Overview />}
+        {app.screen === 'whatif' && <WhatIf />}
+        {app.screen === 'offer' && <Offer />}
+        {app.screen === 'confirm' && <Confirm />}
+      </Ctx.Provider>
+    );
+  } else {
+    body = stateScreen(load.status, load.status === 'error' ? load.message : 'Loading');
   }
-  if (load.status === 'denied') return <DeniedState sample={sample} />;
-  if (load.status === 'error' || !app) {
-    return <LoadError sample={sample} message={load.status === 'error' ? load.message : 'Loading'} onRetry={() => void reload()} />;
-  }
+  // One state to the next (skeleton to content, empty to sample data, error to a
+  // retry): the old state stays on top for one fade while the new one fades in
+  // underneath, then leaves. Instant without motion.
   return (
-    <Ctx.Provider value={app}>
-      {app.screen === 'overview' && <Overview />}
-      {app.screen === 'whatif' && <WhatIf />}
-      {app.screen === 'offer' && <Offer />}
-      {app.screen === 'confirm' && <Confirm />}
-    </Ctx.Provider>
+    <div className="sela-reveal">
+      <div key={load.status} className="sela-reveal__content">{body}</div>
+      {leaving && (
+        <div
+          key={`leaving-${leaving}`}
+          className="sela-reveal__skeleton"
+          aria-hidden="true"
+          ref={(el) => el?.setAttribute('inert', '')}
+          onAnimationEnd={(e) => e.target === e.currentTarget && setLeaving(null)}
+        >
+          {stateScreen(leaving, lastError.current)}
+        </div>
+      )}
+    </div>
   );
 }
