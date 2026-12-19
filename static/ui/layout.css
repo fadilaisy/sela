@@ -194,13 +194,15 @@
 }
 .sela-choice--check:has(input:checked) {
   background: var(--stage-tint);
-  border: 2px solid var(--stage-d2);
-  padding: 11px 15px;
+  border-color: var(--stage-d2);
+  box-shadow: inset 0 0 0 1px var(--stage-d2);
 }
+/* 20px box = one text line, so the box lines up with the title without an offset. */
 .sela-choice--check input {
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
   accent-color: var(--stage-d2);
 }
 
@@ -221,7 +223,7 @@
 .sela-history__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .sela-history__label {
@@ -276,13 +278,17 @@
   gap: 12px;
   align-items: flex-start;
 }
-.sela-check .sela-dot {
-  margin-top: 6px;
+/* 20px box centres the dot on the first text line. */
+.sela-check__mark {
+  flex: none;
+  height: 20px;
+  display: flex;
+  align-items: center;
 }
 .sela-check__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .sela-check__title {
   font-weight: 500;

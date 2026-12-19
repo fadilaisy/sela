@@ -61,11 +61,40 @@
 
   --sela-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sela-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --sela-radius-sm: 6px;
-  --sela-radius: 8px;
+  /* Concentric radii: an inner radius is the outer radius minus the padding between
+     them, never equal or larger. Cards and tracks are 12px; anything inset 4px in
+     them (segments, select bars) is 8px; anything inset 4px in that (pills, chips)
+     is 4px. An element inset more than its outer radius gets its own size token,
+     always smaller than the outer one. */
+  --sela-inset: 4px;
   --sela-radius-card: 12px;
+  --sela-radius: calc(var(--sela-radius-card) - var(--sela-inset));
+  --sela-radius-sm: calc(var(--sela-radius) - var(--sela-inset));
   --sela-target: 40px;
-  --sela-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Three layers. 0 = page canvas, 1 = card surface (hairline, no shadow),
+     2 = raised or interactive (selected option, sticky action bar, popovers):
+     surface tone plus one 1-2px neutral shadow. No coloured shadows, no glows. */
+  --sela-layer-0: var(--sela-canvas);
+  --sela-layer-1: var(--sela-surface);
+  --sela-layer-2: var(--sela-surface);
+  --sela-shadow-1: none;
+  --sela-shadow-2: 0 1px 2px rgba(26, 29, 41, 0.12);
+
+  /* Motion: starts at once, eases out, 150-350ms, interruptible (CSS transitions
+     and WAAPI retarget from the current value). Off under prefers-reduced-motion. */
+  --sela-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sela-dur-fast: 150ms;
+  --sela-dur: 250ms;
+  --sela-dur-slow: 350ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sela-dur-fast: 0ms;
+    --sela-dur: 0ms;
+    --sela-dur-slow: 0ms;
+  }
 }
 
 @media (max-width: 600px), (pointer: coarse) {

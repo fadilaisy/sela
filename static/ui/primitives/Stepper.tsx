@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
+import { useSlidingIndicator } from '../motion.ts';
+
 export interface Step {
   key: string;
   label: string;
@@ -14,14 +17,31 @@ function Check() {
   );
 }
 
+/** Current step of the last stepper shown, per label, so the next screen's stepper slides from there. */
+const lastCurrent = new Map<string, number>();
+
 /**
  * Compact numbered stage stepper; only the current number carries the stage colour.
- * At phone width (<=480px) it collapses to one row: numbered dots for every step and
- * "Step 2 of 4 · What-if" on the current one. Other labels stay for screen readers.
+ * The filled current marker is one element that slides from the previous screen's
+ * step to this one. At phone width (<=480px) it collapses to one row: numbered dots
+ * for every step and "Step 2 of 4 · What-if" on the current one. Other labels stay
+ * for screen readers.
  */
 export function Stepper({ steps, label = 'Stage' }: { steps: Step[]; label?: string }) {
+  const nav = useRef<HTMLElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  const current = steps.findIndex((s) => s.state === 'current');
+  const previous = useRef(lastCurrent.get(label)).current;
+  const num = (i: number | undefined) =>
+    i === undefined || i < 0 ? null : nav.current?.querySelectorAll<HTMLElement>('.sela-stepper__num')[i] ?? null;
+  const sliding = useSlidingIndicator(nav, marker, () => num(current), current, () => num(previous));
+  useLayoutEffect(() => {
+    lastCurrent.set(label, current);
+  }, [label, current]);
+
   return (
-    <nav aria-label={label} className="sela-stepper">
+    <nav ref={nav} aria-label={label} className="sela-stepper" data-sliding={sliding || undefined}>
+      <span ref={marker} className="sela-stepper__marker" aria-hidden="true" />
       <ol>
         {steps.map((s, i) => {
           const cls = `sela-stepper__item sela-stepper__item--${s.state}`;

@@ -7,7 +7,7 @@
 html,
 body {
   margin: 0;
-  background: var(--sela-canvas);
+  background: var(--sela-layer-0);
 }
 body {
   font-family: var(--sela-font);
@@ -82,7 +82,7 @@ textarea {
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s var(--sela-ease), border-color 0.15s var(--sela-ease), color 0.15s var(--sela-ease);
+  transition: background-color var(--sela-dur-fast) var(--sela-ease), border-color var(--sela-dur-fast) var(--sela-ease), color var(--sela-dur-fast) var(--sela-ease);
 }
 .sela-btn--primary {
   background: var(--sela-ink);
@@ -121,7 +121,8 @@ textarea {
 
 /* Card */
 .sela-card {
-  background: var(--sela-surface);
+  background: var(--sela-layer-1);
+  box-shadow: var(--sela-shadow-1);
   border: 1px solid var(--sela-hairline);
   border-radius: var(--sela-radius-card);
   padding: 20px 24px;
@@ -244,6 +245,28 @@ button.sela-stepper__item:hover {
   color: #ffffff;
   font-weight: 600;
 }
+/* Connected progress: one filled marker slides from the previous step to the
+   current one; the current number draws its own fill only until it is placed. */
+.sela-stepper {
+  position: relative;
+}
+.sela-stepper ol {
+  position: relative;
+  z-index: 1;
+}
+.sela-stepper__marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: var(--stage-d2);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--sela-dur-slow) var(--sela-ease), width var(--sela-dur-slow) var(--sela-ease), height var(--sela-dur-slow) var(--sela-ease);
+}
+.sela-stepper[data-sliding] .sela-stepper__item--current .sela-stepper__num {
+  background: transparent;
+}
 
 /* Segmented control (radio group) */
 .sela-seg {
@@ -257,15 +280,29 @@ button.sela-stepper__item:hover {
   font-weight: 500;
   color: var(--sela-charcoal);
 }
+/* Track 12px radius, 4px inset, segments 8px: concentric. */
 .sela-seg__track {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: var(--sela-inset);
   width: fit-content;
   max-width: 100%;
-  padding: 2px;
-  border-radius: 10px;
+  padding: var(--sela-inset);
+  border-radius: var(--sela-radius-card);
   background: var(--sela-sunken);
+}
+/* The raised selected pill (layer 2): one element that slides between segments. */
+.sela-seg__pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--sela-radius);
+  background: var(--sela-layer-2);
+  box-shadow: var(--sela-shadow-2), inset 0 0 0 1px var(--stage-d2);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--sela-dur) var(--sela-ease), width var(--sela-dur) var(--sela-ease), height var(--sela-dur) var(--sela-ease);
 }
 .sela-seg__option {
   min-height: var(--sela-target);
@@ -282,15 +319,22 @@ button.sela-stepper__item:hover {
   align-items: center;
   justify-content: center;
   line-height: 16px;
+  position: relative;
+  z-index: 1;
+  transition: color var(--sela-dur-fast) var(--sela-ease), background-color var(--sela-dur-fast) var(--sela-ease);
 }
 .sela-seg__option:hover {
   color: var(--sela-ink);
 }
 .sela-seg__option[aria-checked='true'] {
-  background: var(--sela-surface);
+  background: var(--sela-layer-2);
   color: var(--stage-d2);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(26, 29, 41, 0.12), inset 0 0 0 1px var(--stage-d2);
+  box-shadow: var(--sela-shadow-2), inset 0 0 0 1px var(--stage-d2);
+}
+.sela-seg__track[data-sliding] .sela-seg__option[aria-checked='true'] {
+  background: transparent;
+  box-shadow: none;
 }
 .sela-seg__sub {
   font-family: var(--sela-mono);
@@ -312,11 +356,11 @@ button.sela-stepper__item:hover {
 .sela-toggle {
   min-width: var(--sela-target);
   min-height: var(--sela-target);
-  padding: 0 10px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   border-radius: var(--sela-radius);
   border: 1px solid var(--sela-hairline-strong);
   background: var(--sela-surface);
@@ -328,10 +372,15 @@ button.sela-stepper__item:hover {
 .sela-toggle:hover:not(:disabled) {
   background: var(--sela-canvas);
 }
+.sela-toggle {
+  transition: background-color var(--sela-dur-fast) var(--sela-ease), border-color var(--sela-dur-fast) var(--sela-ease), box-shadow var(--sela-dur-fast) var(--sela-ease), color var(--sela-dur-fast) var(--sela-ease);
+}
+/* 2px selected border = 1px border + 1px inset ring, so padding stays on the 4px grid. */
 .sela-toggle[aria-pressed='true'] {
   background: var(--stage-tint);
   color: var(--stage-d2);
-  border: 2px solid var(--stage-d2);
+  border-color: var(--stage-d2);
+  box-shadow: inset 0 0 0 1px var(--stage-d2);
 }
 .sela-toggle:disabled {
   cursor: not-allowed;
@@ -345,12 +394,13 @@ button.sela-stepper__item:hover {
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: var(--sela-radius);
   border: 1px solid var(--sela-hairline-strong);
   background: var(--sela-surface);
   color: var(--sela-ink);
   cursor: pointer;
   min-width: 0;
+  transition: background-color var(--sela-dur-fast) var(--sela-ease), border-color var(--sela-dur-fast) var(--sela-ease), box-shadow var(--sela-dur-fast) var(--sela-ease);
 }
 .sela-choice:hover {
   background: var(--sela-canvas);
@@ -358,8 +408,8 @@ button.sela-stepper__item:hover {
 .sela-choice[aria-pressed='true'],
 .sela-choice[aria-checked='true'] {
   background: var(--stage-tint);
-  border: 2px solid var(--stage-d2);
-  padding: 11px 15px;
+  border-color: var(--stage-d2);
+  box-shadow: inset 0 0 0 1px var(--stage-d2);
 }
 .sela-selected-mark {
   font-size: 12px;
@@ -379,16 +429,19 @@ button.sela-stepper__item:hover {
   color: var(--sela-charcoal);
   font-size: 13px;
 }
+/* A 20px box centres the 16px icon on the first text line without an odd offset. */
 .sela-notice__icon {
   flex: none;
-  margin-top: 2px;
+  height: 20px;
+  display: flex;
+  align-items: center;
   color: var(--sela-slate);
 }
 .sela-notice__body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .sela-notice__title {
@@ -450,7 +503,8 @@ button.sela-stepper__item:hover {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  padding: 2px 8px;
+  min-height: 20px;
+  padding: 0 8px;
   border-radius: var(--sela-radius-sm);
   background: var(--sela-sunken);
   color: var(--sela-charcoal);
@@ -470,11 +524,12 @@ button.sela-stepper__item:hover {
 .sela-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 0 8px;
   border-radius: var(--sela-radius-sm);
   border: 1px solid var(--sela-hairline-strong);
   background: var(--sela-surface);
@@ -487,6 +542,9 @@ button.sela-stepper__item:hover {
   flex: none;
   display: inline-block;
   background: var(--sela-silver);
+}
+.sela-dot {
+  transition: background-color var(--sela-dur-fast) var(--sela-ease);
 }
 .sela-dot--stage {
   background: var(--stage-d1);
@@ -519,8 +577,15 @@ button.sela-stepper__item:hover {
   width: 100%;
   max-width: 200px;
 }
+.sela-input {
+  transition: border-color var(--sela-dur-fast) var(--sela-ease), box-shadow var(--sela-dur-fast) var(--sela-ease);
+}
 .sela-input[aria-invalid='true'] {
   border-color: var(--sela-danger);
+  box-shadow: inset 0 0 0 1px var(--sela-danger);
+}
+.sela-input[data-valid='true'] {
+  border-color: var(--sela-success);
 }
 .sela-field__hint {
   font-size: 12px;
@@ -645,11 +710,11 @@ button.sela-stepper__item:hover {
 .sela-timeline__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  padding-top: 2px;
 }
 .sela-timeline__head {
+  min-height: 24px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
@@ -665,10 +730,13 @@ button.sela-stepper__item:hover {
   font-weight: 400;
 }
 .sela-timeline__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  padding: 2px 8px;
+  padding: 0 8px;
   border-radius: var(--sela-radius-sm);
   background: var(--stage-tint);
   color: var(--stage-d2);
@@ -693,5 +761,126 @@ button.sela-stepper__item:hover {
   }
   .sela-notice__body {
     flex: 1 1 200px;
+  }
+}
+
+/* Hold to confirm (the irreversible live action). The fill is neutral white on the
+   ink button and scales from the left while the button is held. Sits in a wrapping
+   action row; the hint and the two-step panel take a full line under the buttons. */
+.sela-hold__button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sela-hold__fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 255, 255, 0.24);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.sela-hold__button[data-phase='holding']:not(:disabled),
+.sela-hold__button[data-phase='done'] {
+  background: var(--sela-charcoal);
+}
+.sela-hold__hint {
+  flex-basis: 100%;
+  order: 1;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sela-muted);
+}
+/* Two-step fallback: hidden until it has keyboard focus; screen readers always reach it. */
+.sela-hold__alt:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.sela-hold-ask {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--sela-radius-card);
+  background: var(--sela-layer-2);
+  border: 1px solid var(--sela-hairline-strong);
+  box-shadow: var(--sela-shadow-2);
+}
+.sela-hold-ask__prompt {
+  font-weight: 500;
+}
+.sela-hold-ask__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* FLIP lists: children are placed relative to the list. */
+.sela-flip {
+  position: relative;
+}
+
+/* Skeleton to content: the skeleton sits on top and fades out while the content
+   fades in underneath, in the same place. */
+.sela-reveal {
+  display: grid;
+}
+.sela-reveal > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.sela-reveal__content {
+  animation: sela-fade-in var(--sela-dur) var(--sela-ease) both;
+}
+.sela-reveal__skeleton {
+  z-index: 1;
+  pointer-events: none;
+  animation: sela-fade-out var(--sela-dur) var(--sela-ease) both;
+}
+@keyframes sela-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sela-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Input feedback while typing: a check mark next to a valid value. */
+.sela-field__ok {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sela-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sela-seg__pill,
+  .sela-stepper__marker {
+    transition: none;
+  }
+  .sela-reveal__content,
+  .sela-reveal__skeleton {
+    animation: none;
+  }
+  .sela-reveal__skeleton {
+    display: none;
   }
 }
