@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useFlip } from '../motion.ts';
+import { nextProgress, useFlip, type ProgressState } from '../motion.ts';
+import { CrossFade } from './CrossFade.tsx';
 import { CountUp } from './CountUp.tsx';
 import { HoldToConfirm } from './HoldToConfirm.tsx';
 import { Money } from './Money.tsx';
@@ -257,5 +258,46 @@ describe('SegmentedControl with the sliding pill', () => {
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement).toBe(radios[0]);
     expect(radios.filter((r) => r.tabIndex === 0)).toEqual([radios[0]]);
+  });
+});
+
+describe('nextProgress (connected progress)', () => {
+  it('finishes one step before the next starts, in order', () => {
+    let s: ProgressState[] = ['done', 'current', 'todo', 'todo'];
+    const target: ProgressState[] = ['done', 'done', 'done', 'done'];
+    const seen: string[] = [];
+    for (let next = nextProgress(s, target); next; next = nextProgress(s, target)) {
+      s = next;
+      seen.push(s.join());
+    }
+    expect(seen).toEqual(['done,done,todo,todo', 'done,done,current,todo', 'done,done,done,todo', 'done,done,done,current', 'done,done,done,done']);
+  });
+
+  it('jumps straight to the target when progress went back', () => {
+    expect(nextProgress(['done', 'done', 'current', 'todo'], ['done', 'current', 'todo', 'todo'])).toEqual(['done', 'current', 'todo', 'todo']);
+    expect(nextProgress(['done', 'done'], ['done', 'done'])).toBeNull();
+  });
+});
+
+describe('CrossFade', () => {
+  it('keeps a hidden, inert copy of the old state for one fade, then drops it', () => {
+    setMotion('allowed');
+    vi.useFakeTimers();
+    const { container, rerender } = render(<CrossFade k="waiting"><p>No offer yet</p></CrossFade>);
+    rerender(<CrossFade k="offer"><p>Offer 2</p></CrossFade>);
+    const ghost = container.querySelector('.sela-swap__out')!;
+    expect(ghost.textContent).toBe('No offer yet');
+    expect(ghost.getAttribute('aria-hidden')).toBe('true');
+    expect(ghost.hasAttribute('inert')).toBe(true);
+    expect(screen.getByText('Offer 2').parentElement!.className).toContain('sela-swap__in');
+    act(() => void vi.advanceTimersByTime(400));
+    expect(container.querySelector('.sela-swap__out')).toBeNull();
+  });
+
+  it('swaps at once under prefers-reduced-motion', () => {
+    setMotion('reduce');
+    const { container, rerender } = render(<CrossFade k="waiting"><p>No offer yet</p></CrossFade>);
+    rerender(<CrossFade k="offer"><p>Offer 2</p></CrossFade>);
+    expect(container.textContent).toBe('Offer 2');
   });
 });

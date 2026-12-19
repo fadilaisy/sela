@@ -7,6 +7,7 @@ export { Notice, type NoticeProps, type NoticeTone } from './Notice.tsx';
 export { Money, type MoneyProps } from './Money.tsx';
 export { CountUp, type CountUpProps } from './CountUp.tsx';
 export { HoldToConfirm, type HoldToConfirmProps } from './HoldToConfirm.tsx';
+export { CrossFade, type CrossFadeProps } from './CrossFade.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export { PageFrame, SampleBadge, type PageFrameProps, type StageName } from './Page.tsx';
 export { RadioCards, type RadioCardOption, type RadioCardsProps } from './RadioCards.tsx';

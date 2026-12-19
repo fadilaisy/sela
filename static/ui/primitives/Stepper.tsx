@@ -36,7 +36,8 @@ export function Stepper({ steps, label = 'Stage' }: { steps: Step[]; label?: str
     i === undefined || i < 0 ? null : nav.current?.querySelectorAll<HTMLElement>('.sela-stepper__num')[i] ?? null;
   const sliding = useSlidingIndicator(nav, marker, () => num(current), current, () => num(previous));
   useLayoutEffect(() => {
-    lastCurrent.set(label, current);
+    // A stepper with no current step (a loading skeleton) leaves the last place alone.
+    if (current >= 0) lastCurrent.set(label, current);
   }, [label, current]);
 
   return (

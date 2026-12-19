@@ -168,7 +168,7 @@
 .sela-choice__table {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   font-size: 13px;
 }
 .sela-choice__row {
@@ -266,7 +266,7 @@
 }
 .sela-chips li {
   font-size: 12px;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: var(--sela-radius-sm);
   background: var(--sela-sunken);
   color: var(--sela-charcoal);
@@ -306,14 +306,17 @@
 .sela-plan-card__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 8px;
   align-items: center;
 }
 .sela-plan-card__tag {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--sela-sunken);
   color: var(--sela-charcoal);
@@ -335,7 +338,7 @@
 .sela-plan-card__list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .sela-plan-card__item {
@@ -374,7 +377,7 @@
 .sela-plan-card__text {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: 4px 8px;
   align-items: baseline;
 }
 .sela-plan-card__kept {

@@ -584,9 +584,6 @@ button.sela-stepper__item:hover {
   border-color: var(--sela-danger);
   box-shadow: inset 0 0 0 1px var(--sela-danger);
 }
-.sela-input[data-valid='true'] {
-  border-color: var(--sela-success);
-}
 .sela-field__hint {
   font-size: 12px;
   line-height: 16px;
@@ -861,26 +858,111 @@ button.sela-stepper__item:hover {
   }
 }
 
-/* Input feedback while typing: a check mark next to a valid value. */
-.sela-field__ok {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--sela-success);
+/* Hold to confirm on a destructive action: the fill is the danger tint. */
+.sela-hold__button.sela-btn--danger .sela-hold__fill {
+  background: var(--sela-danger-bg);
+}
+.sela-hold__button.sela-btn--danger[data-phase='holding']:not(:disabled),
+.sela-hold__button.sela-btn--danger[data-phase='done'] {
+  background: var(--sela-surface);
+  border-color: var(--sela-danger);
+}
+
+/* Radio cards: one raised mark (layer 2: tint, 2px stage border, 1-2px shadow)
+   slides to the selected card. The selected card draws its own tint and border only
+   until the mark is in place. */
+.sela-radio-cards {
+  position: relative;
+}
+.sela-radio-cards > .sela-choice {
+  position: relative;
+  z-index: 1;
+}
+.sela-radio-cards__mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--sela-radius);
+  background: var(--stage-tint);
+  box-shadow: inset 0 0 0 2px var(--stage-d2), var(--sela-shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--sela-dur) var(--sela-ease), width var(--sela-dur) var(--sela-ease), height var(--sela-dur) var(--sela-ease);
+}
+.sela-radio-cards[data-sliding] > .sela-choice {
+  background: transparent;
+}
+.sela-radio-cards[data-sliding] > .sela-choice:hover:not([aria-checked='true']) {
+  background: var(--sela-canvas);
+}
+.sela-radio-cards[data-sliding] > .sela-choice[aria-checked='true'] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Swap one state for another (empty or waiting to content): the old one fades out
+   on top while the new one fades and grows in underneath, in the same place. */
+.sela-swap {
+  display: grid;
+}
+.sela-swap > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.sela-swap__in {
+  animation: sela-grow-in var(--sela-dur) var(--sela-ease) both;
+}
+.sela-swap__out {
+  z-index: 1;
+  pointer-events: none;
+  animation: sela-fade-out var(--sela-dur-fast) var(--sela-ease) both;
+}
+/* Something that appears in place (a notice after a toggle, an error under a field). */
+.sela-appear {
+  animation: sela-grow-in var(--sela-dur) var(--sela-ease) both;
+}
+@keyframes sela-grow-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* Live timeline (steps that complete while the page is open): markers and lines
+   change colour in place and a new check pops in. */
+.sela-timeline__marker,
+.sela-timeline__title,
+.sela-timeline__detail {
+  transition: border-color var(--sela-dur) var(--sela-ease), background-color var(--sela-dur) var(--sela-ease), color var(--sela-dur) var(--sela-ease);
+}
+.sela-timeline--live .sela-timeline__marker > svg,
+.sela-timeline--live .sela-timeline__item.is-current .sela-timeline__marker::after {
+  animation: sela-pop var(--sela-dur) var(--sela-ease) both;
+}
+@keyframes sela-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sela-seg__pill,
-  .sela-stepper__marker {
+  .sela-stepper__marker,
+  .sela-radio-cards__mark {
     transition: none;
   }
   .sela-reveal__content,
-  .sela-reveal__skeleton {
+  .sela-reveal__skeleton,
+  .sela-swap__in,
+  .sela-swap__out,
+  .sela-appear,
+  .sela-timeline--live .sela-timeline__marker > svg,
+  .sela-timeline--live .sela-timeline__item.is-current .sela-timeline__marker::after {
     animation: none;
   }
-  .sela-reveal__skeleton {
+  .sela-reveal__skeleton,
+  .sela-swap__out {
     display: none;
   }
 }

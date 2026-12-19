@@ -66,6 +66,63 @@ export function useCountUp(value: number, duration = 300): number {
   return shown;
 }
 
+export type ProgressState = 'done' | 'current' | 'todo' | 'blocked';
+
+const RANK: Record<ProgressState, number> = { todo: 0, current: 1, done: 2, blocked: 2 };
+
+/**
+ * One step from `shown` toward `target` for a list of progress steps, in order: the
+ * first step that differs moves one notch (todo -> current -> done), so a step
+ * finishes before the next one starts. A step that went back (a reload showed less
+ * progress) jumps the whole list to `target`. Null when nothing is left to move.
+ */
+export function nextProgress(shown: ProgressState[], target: ProgressState[]): ProgressState[] | null {
+  if (shown.length !== target.length || target.some((t, i) => RANK[t] < RANK[shown[i]])) return [...target];
+  const i = shown.findIndex((s, k) => s !== target[k]);
+  if (i < 0) return null;
+  const next = [...shown];
+  next[i] = shown[i] === 'todo' && RANK[target[i]] === 2 ? 'current' : target[i];
+  return next;
+}
+
+/**
+ * Connected progress: the step states to draw while `target` advances. Each step
+ * moves one notch every `interval` ms (the first one at once), so a track fills
+ * step by step and the last step is reached only at the end. `from` gives where
+ * to start on first paint (e.g. the step the previous screen showed). Instant
+ * without motion: the target is shown as is.
+ */
+export function useStepProgress(target: ProgressState[], { from = null, interval = DUR_SLOW }: { from?: ProgressState[] | null; interval?: number } = {}): ProgressState[] {
+  const [shown, setShown] = useState<ProgressState[]>(() => (from && from.length === target.length && motionAllowed() ? from : target));
+  const shownRef = useRef(shown);
+  const key = target.join();
+
+  useLayoutEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const set = (s: ProgressState[]) => {
+      shownRef.current = s;
+      setShown(s);
+    };
+    if (!motionAllowed()) {
+      if (shownRef.current.join() !== key) set(target);
+      return;
+    }
+    const tick = () => {
+      const next = nextProgress(shownRef.current, target);
+      if (!next) return;
+      set(next);
+      timer = setTimeout(tick, interval);
+    };
+    // A frame first, so the starting state is painted before it moves.
+    timer = setTimeout(tick, 16);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [key, interval]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return shown;
+}
+
 interface Box {
   top: number;
   left: number;

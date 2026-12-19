@@ -16,6 +16,10 @@ export interface HoldToConfirmProps {
   confirmLabel?: string;
   /** Hint while disabled, e.g. what is still missing. */
   disabledHint?: string;
+  /** Hint once the hold completed, while the action runs. */
+  doneHint?: string;
+  /** 'danger' for a destructive action (withdraw, cancel): surface button with danger text. */
+  variant?: 'primary' | 'danger';
 }
 
 type Phase = 'idle' | 'holding' | 'releasing' | 'done' | 'asking';
@@ -30,7 +34,7 @@ const DRAIN = 4;
  * reader activation (a click with no pointer or key hold) and the "Confirm in two
  * steps" button open an explicit second step instead of a hold.
  */
-export function HoldToConfirm({ children, onConfirm, disabled, holdMs = 1200, prompt, confirmLabel = 'Yes, apply', disabledHint = 'Not available yet' }: HoldToConfirmProps) {
+export function HoldToConfirm({ children, onConfirm, disabled, holdMs = 1200, prompt, confirmLabel = 'Yes, apply', disabledHint = 'Not available yet', doneHint = 'Applying', variant = 'primary' }: HoldToConfirmProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [hint, setHint] = useState<'start' | 'holding' | 'early' | 'done'>('start');
   const hintId = useId();
@@ -179,7 +183,7 @@ export function HoldToConfirm({ children, onConfirm, disabled, holdMs = 1200, pr
           <button
             ref={yes}
             type="button"
-            className="sela-btn sela-btn--primary"
+            className={`sela-btn sela-btn--${variant}`}
             disabled={disabled}
             onClick={() => {
               go('idle');
@@ -194,7 +198,7 @@ export function HoldToConfirm({ children, onConfirm, disabled, holdMs = 1200, pr
     );
   }
 
-  const hintText = hint === 'done' ? 'Applying'
+  const hintText = hint === 'done' ? doneHint
     : disabled ? disabledHint
     : hint === 'holding' ? 'Keep holding'
     : hint === 'early' ? 'Let go too soon. Hold until the bar fills'
@@ -205,7 +209,7 @@ export function HoldToConfirm({ children, onConfirm, disabled, holdMs = 1200, pr
       <button
         ref={button}
         type="button"
-        className="sela-btn sela-btn--primary sela-hold__button"
+        className={`sela-btn sela-btn--${variant} sela-hold__button`}
         disabled={disabled}
         data-phase={phase}
         aria-describedby={hintId}
