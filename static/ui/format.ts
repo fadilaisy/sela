@@ -22,6 +22,11 @@ export function formatShortDate(d: IsoDate): string {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(utc(d));
 }
 
+/** "December 23" */
+export function formatMonthDay(d: IsoDate): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(utc(d));
+}
+
 /** "Dec 19, 9:00" in the baseline's time zone. */
 export function formatDateTime(t: IsoDateTime, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {

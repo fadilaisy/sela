@@ -310,13 +310,15 @@ describe('acceptance, pending and verified (F6, F13, F14)', () => {
 describe('C4 connected progress while it animates', () => {
   /** Every DOM state while `act` runs: the drawn track steps and whether anything says "verified". */
   async function watch(run: () => Promise<void>) {
-    const frames: { steps: string; verified: boolean; success: boolean }[] = [];
+    const frames: { steps: string; verified: boolean; success: boolean; hero: boolean; stage: string }[] = [];
     const snap = () => {
       const steps = [...document.querySelectorAll('.sela-htrack__step')].map((li) => /is-(\w+)/.exec(li.className)![1]).join(',');
       frames.push({
         steps,
         verified: /verif/i.test(pageText()),
         success: !!document.querySelector('.sela-pill--success, .sela-notice--success'),
+        hero: !!document.querySelector('[data-testid="verified-hero"]'),
+        stage: document.querySelector('nav[aria-label="Stage"] [aria-current="step"] .sela-stepper__label')?.textContent ?? '',
       });
     };
     const mo = new MutationObserver(snap);
@@ -342,7 +344,12 @@ describe('C4 connected progress while it animates', () => {
     for (const f of frames.filter((f) => f.steps !== 'done,done,done,done')) {
       expect(f.verified, f.steps).toBe(false);
       expect(f.success, f.steps).toBe(false);
+      // No peak-end hero and no "Done" step while it is still pending.
+      expect(f.hero, f.steps).toBe(false);
+      if (f.stage) expect(f.stage, f.steps).toBe('Pending');
     }
+    expect(frames.at(-1)!.hero).toBe(true);
+    expect(frames.at(-1)!.stage).toBe('Done');
     // It did animate: the steps after "confirmed" were drawn one at a time, in order.
     const seen = [...new Set(frames.map((f) => f.steps))];
     expect(seen).toEqual(['done,done,current,todo', 'done,done,done,todo', 'done,done,done,current', 'done,done,done,done']);
@@ -359,7 +366,7 @@ describe('C4 connected progress while it animates', () => {
       await waitFor(() => expect(document.querySelectorAll('.sela-htrack__step.is-current')).toHaveLength(1), LONG);
       await waitFor(() => expect(document.querySelectorAll('.sela-htrack__step')[2].className).toContain('is-current'), LONG);
     });
-    expect(frames.some((f) => f.verified || f.success)).toBe(false);
+    expect(frames.some((f) => f.verified || f.success || f.hero)).toBe(false);
     expect([...new Set(frames.map((f) => f.steps))]).toEqual(['done,current,todo,todo', 'done,done,todo,todo', 'done,done,current,todo']);
   });
 
@@ -392,6 +399,43 @@ describe('C4 connected progress while it animates', () => {
   });
 });
 
+describe('C4 peak-end hero (verified only)', () => {
+  const stage = () => document.querySelector('nav[aria-label="Stage"] [aria-current="step"] .sela-stepper__label')!.textContent;
+  const hero = () => document.querySelector<HTMLElement>('[data-testid="verified-hero"]');
+
+  it('has five stages and stands on "Pending", with no hero, while the provider confirms', async () => {
+    await open('accepted');
+    const nav = screen.getByRole('navigation', { name: 'Stage' });
+    expect([...nav.querySelectorAll('.sela-stepper__label')].map((l) => l.textContent)).toEqual(['Request', 'Compare', 'Accept', 'Pending', 'Done']);
+    expect(stage()).toBe('Pending');
+    expect(nav.querySelector<HTMLElement>('.sela-stepper__fill')!.dataset.fraction).toBe('0.8');
+    expect(hero()).toBeNull();
+  });
+
+  it('stays on "Pending" with no hero once confirmed but not checked', async () => {
+    await open('confirmed');
+    expect(stage()).toBe('Pending');
+    expect(hero()).toBeNull();
+  });
+
+  it('shows the hero and "Done" when verified, with figures from the accepted option', async () => {
+    const { portal } = await open('verified');
+    expect(stage()).toBe('Done');
+    const h = hero()!;
+    expect(h).toBeTruthy();
+    const view = await clientView(portal);
+    const option = view.offer!.options[0];
+    const release = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${view.lastAgreed.targetDate}T00:00:00Z`));
+    expect(within(h).getByRole('heading', { level: 2 }).textContent).toBe(`${option.added.map((a) => a.name).join(', ')} is in your ${release} launch.`);
+    expect(within(h).getByText(/^Verified in (sample|Jira)$/)).toBeTruthy();
+    expect(h.querySelector('.sela-hero__sub')!.textContent).toMatch(/^December 23 holds\./);
+    const figure = (key: string) => h.querySelector(`[data-stat="${key}"] dd`)!.textContent;
+    const changes = option.added.length + option.deferred.length;
+    expect(figure('charge')).toBe(formatMoney(option.customerPrice));
+    expect(figure('deferred')).toBe(String(option.deferred.length));
+    expect(figure('verified')).toBe(`${changes}/${changes}`);
+  });
+});
 describe('counter, withdraw and cancellation', () => {
   it('protecting a feature an option moves turns accept into a counter with a message', async () => {
     const { user, portal } = await open('two-options');

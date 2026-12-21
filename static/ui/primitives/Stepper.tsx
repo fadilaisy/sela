@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef } from 'react';
 import { motionAllowed, useSlidingIndicator } from '../motion.ts';
+import { StageIcon, type StageIconName } from './StageIcons.tsx';
 
 export interface Step {
   key: string;
   label: string;
   state: 'done' | 'current' | 'todo';
+  /** Line icon in the step's circle; the step number when omitted. */
+  icon?: StageIconName;
   /** Makes the step a button that navigates there. */
   onSelect?: () => void;
 }
@@ -41,13 +44,14 @@ function notchMask(count: number): string | undefined {
 /**
  * Stage stepper with connected progress.
  *
- * Desktop: numbered circles and labels joined by a line; the line is filled in the
- * stage colour up to the current step and muted after it. The filled current marker
+ * Desktop: circles with the stage icon (or number) and labels joined by a line; the
+ * line is filled in the stage colour up to the current step and muted after it. Done
+ * steps keep their icon, tinted in the stage colour; the current one is filled. The filled current marker
  * slides from the previous screen's step to this one.
  *
  * Phone (<=480px): one rounded track of equal segments with a 2px notch between
- * them; done steps and the current one are filled. "Step 2 of 4 · What-if" sits
- * above it. Each segment stays the step's own link or button (44px tall hit area),
+ * them; done steps and the current one are filled. "Step 3 of 5 · Offer" sits
+ * above it, with the current icon before it. Each segment stays the step's own link or button (44px tall hit area),
  * with its label kept for screen readers.
  *
  * The fill grows from where the previous screen left it: eases out, starts at
@@ -103,6 +107,7 @@ export function Stepper({ steps, label = 'Stage' }: { steps: Step[]; label?: str
       <p className="sela-stepper__summary" aria-hidden="true">
         {current >= 0 ? (
           <>
+            {steps[current].icon && <StageIcon name={steps[current].icon} />}
             <span className="sela-stepper__count">Step {current + 1} of {steps.length}</span>
             {' · '}
             <span className="sela-stepper__now">{steps[current].label}</span>
@@ -120,7 +125,7 @@ export function Stepper({ steps, label = 'Stage' }: { steps: Step[]; label?: str
             const cls = `sela-stepper__item sela-stepper__item--${s.state}`;
             const body = (
               <>
-                <span className="sela-stepper__num" aria-hidden="true">{s.state === 'done' ? <Check /> : i + 1}</span>
+                <span className="sela-stepper__num" aria-hidden="true">{s.icon ? <StageIcon name={s.icon} /> : s.state === 'done' ? <Check /> : i + 1}</span>
                 <span className="sela-stepper__label">{s.label}</span>
                 {s.state === 'done' && <span className="sela-visually-hidden"> (done)</span>}
               </>

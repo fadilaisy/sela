@@ -1,8 +1,8 @@
 // Loading, denied (CDenied), empty and load-error states of the client portal.
 import { Button, Card, Notice, PageFrame, Skeleton, type Step } from '../../../ui/primitives/index.ts';
-import { ClientPage } from '../shell.tsx';
+import { ClientPage, clientSteps } from '../shell.tsx';
 
-const STEPS: Step[] = ['Request', 'Compare', 'Accept', 'Result'].map((label) => ({ key: label, label, state: 'todo' }));
+const STEPS: Step[] = clientSteps('request').map((s) => ({ ...s, state: 'todo' }));
 
 /**
  * Same geometry as C1 (summary line, stepper, one centered card with a big price,

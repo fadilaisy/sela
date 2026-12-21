@@ -2,9 +2,10 @@
 // header keeps the loaded page's geometry (a summary line and the stage stepper with
 // no current step), so the skeleton cross-fades into the content without a jump.
 import { Card, PageFrame, Skeleton, type Step } from '../../../ui/primitives/index.ts';
+import { providerSteps } from '../shell.tsx';
 
 const WIDTHS = [140, 120, 112, 96, 128, 116, 104, 120];
-const STEPS: Step[] = ['Request', 'What-if', 'Offer', 'Confirm'].map((label) => ({ key: label, label, state: 'todo' }));
+const STEPS: Step[] = providerSteps('overview').map((s) => ({ ...s, state: 'todo' }));
 
 export function LoadingScreen({ sample }: { sample: boolean }) {
   return (

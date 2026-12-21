@@ -180,6 +180,23 @@ describe('CountUp', () => {
     rerender(<Harness to={20000} money />);
     expect(container.textContent).toBe('$200');
   });
+
+  it('counts up from `from` on arrival after its stagger and ends exact', () => {
+    setMotion('allowed');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
+    const { container } = render(<CountUp value={5} from={0} delay={60} duration={350} format={(n) => `${n}/5`} />);
+    expect(container.textContent).toBe('0/5');
+    act(() => void vi.advanceTimersByTime(48));
+    expect(container.textContent).toBe('0/5'); // still inside the 60ms stagger
+    act(() => void vi.advanceTimersByTime(600));
+    expect(container.textContent).toBe('5/5');
+  });
+
+  it('shows the arrival value at once with prefers-reduced-motion', () => {
+    setMotion('reduce');
+    const { container } = render(<CountUp value={5} from={0} delay={60} format={(n) => `${n}/5`} />);
+    expect(container.textContent).toBe('5/5');
+  });
 });
 
 describe('useFlip', () => {

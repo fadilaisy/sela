@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import type { SampleScenario } from '../../ui/data/contract.ts';
+import { formatMoney } from '../../ui/format.ts';
 import { App } from './App.tsx';
 
 async function openWhatIf(scenario: SampleScenario = 'atlas') {
@@ -261,13 +262,15 @@ describe('hold to confirm and the live result', () => {
     await openAccepted();
     const staffing = screen.queryByLabelText(/hours lined up/);
     if (staffing) await user.click(staffing);
-    const frames: { steps: string; title: string }[] = [];
+    const frames: { steps: string; title: string; hero: boolean; stage: string }[] = [];
     const snap = () => {
       const list = document.querySelector('ol[aria-label="Apply progress"]');
       if (!list) return;
       frames.push({
         steps: [...list.querySelectorAll('.sela-timeline__item')].map((li) => /is-(\w+)/.exec(li.className)![1]).join(','),
         title: screen.getByRole('heading', { level: 1 }).textContent ?? '',
+        hero: !!document.querySelector('[data-testid="verified-hero"]'),
+        stage: document.querySelector('nav[aria-label="Stage"] [aria-current="step"] .sela-stepper__label')?.textContent ?? '',
       });
     };
     const mo = new MutationObserver(snap);
@@ -286,7 +289,14 @@ describe('hold to confirm and the live result', () => {
       'done,done,done,done',
     ]);
     // "Applied and checked" (and its green pill) only once the last step is drawn.
-    for (const f of frames.filter((f) => f.steps !== 'done,done,done,done')) expect(f.title).toMatch(/^Applying /);
+    for (const f of frames.filter((f) => f.steps !== 'done,done,done,done')) {
+      expect(f.title).toMatch(/^Applying /);
+      // Never verified early: no peak-end hero and the stepper stays on Confirm.
+      expect(f.hero, f.steps).toBe(false);
+      expect(f.stage, f.steps).toBe('Confirm');
+    }
+    expect(frames.at(-1)!.hero).toBe(true);
+    expect(frames.at(-1)!.stage).toBe('Done');
     expect(screen.getAllByText('Read back, matches').length).toBeGreaterThan(0);
     expect(screen.queryByText('Saved, checking')).toBeNull();
   });
@@ -305,5 +315,44 @@ describe('hold to confirm and the live result', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, apply to Jira' }));
     await screen.findByRole('heading', { level: 1, name: /is applied and checked$/ });
     expect(document.querySelectorAll('ol[aria-label="Apply progress"] .is-done')).toHaveLength(4);
+    // The hero is there at once, static: final figures, no count.
+    expect(document.querySelector('[data-stat="verified"] dd')!.textContent).toMatch(/^(\d+)\/\1$/);
+  });
+
+  it('has five stages; the confirm form stands on Confirm with no hero', async () => {
+    await openAccepted();
+    const nav = screen.getByRole('navigation', { name: 'Stage' });
+    expect([...nav.querySelectorAll('.sela-stepper__label')].map((l) => l.textContent)).toEqual(['Request', 'What-if', 'Offer', 'Confirm', 'Done']);
+    expect(nav.querySelector('[aria-current="step"] .sela-stepper__label')!.textContent).toBe('Confirm');
+    expect(nav.querySelector<HTMLElement>('.sela-stepper__fill')!.dataset.fraction).toBe('0.8');
+    expect(document.querySelector('[data-testid="verified-hero"]')).toBeNull();
+  });
+
+  it('shows the verified hero with figures from the execution and the accepted option', async () => {
+    const user = userEvent.setup();
+    const client = await openAccepted();
+    const staffing = screen.queryByLabelText(/hours lined up/);
+    if (staffing) await user.click(staffing);
+    await user.click(screen.getByRole('button', { name: 'Confirm in two steps' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, apply to Jira' }));
+    await screen.findByRole('heading', { level: 1, name: /is applied and checked$/ });
+    const r = await client.invoke('provider.getWorkspace', { requestId: 'REQ-ATLAS-1' });
+    if (!r.ok) throw new Error();
+    const view = r.data;
+    const ex = view.execution!;
+    expect(ex.state).toBe('Verified');
+    const option = view.revisions.find((x) => x.revisionId === ex.revisionId)!.options.find((o) => o.optionId === ex.optionId)!;
+    const hero = screen.getByTestId('verified-hero');
+    const nav = screen.getByRole('navigation', { name: 'Stage' });
+    expect(nav.querySelector('[aria-current="step"] .sela-stepper__label')!.textContent).toBe('Done');
+    expect(nav.querySelector<HTMLElement>('.sela-stepper__fill')!.dataset.fraction).toBe('1');
+    expect(within(hero).getByRole('heading', { level: 2 }).textContent).toBe('Advanced reports is in.');
+    expect(within(hero).getByText('Verified in sample')).toBeTruthy();
+    expect(hero.querySelector('.sela-hero__sub')!.textContent).toBe('December 23 holds. Payment audit stays protected.');
+    const figure = (key: string) => hero.querySelector(`[data-stat="${key}"] dd`)!.textContent;
+    const checked = ex.observed.filter((o) => o.matches === true).length;
+    expect(figure('charge')).toBe(formatMoney(option.customerPrice!));
+    expect(figure('deferred')).toBe(String(option.deferredDeliverableIds.length));
+    expect(figure('verified')).toBe(`${checked}/${ex.expectedChanges.length}`);
   });
 });

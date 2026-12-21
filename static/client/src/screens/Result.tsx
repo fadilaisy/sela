@@ -7,10 +7,11 @@
 // got (title, pills, notes) follows the steps as drawn. "Verified" therefore shows
 // only once the last step is reached, never while the track is still moving.
 import { useEffect, useState } from 'react';
-import type { ClientRequestView } from '../../../../src/shared/api.ts';
+import type { ClientOption, ClientRequestView } from '../../../../src/shared/api.ts';
 import { formatShortDate, listText } from '../../../ui/format.ts';
 import { useStepProgress, type ProgressState } from '../../../ui/motion.ts';
-import { Button, Card, Money, Notice, Timeline } from '../../../ui/primitives/index.ts';
+import { Button, Card, Money, Notice, Timeline, VerifiedHero } from '../../../ui/primitives/index.ts';
+import { moneyStat, verifiedSub } from '../../../ui/primitives/VerifiedHero.tsx';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { acceptedOption, headline, laterReleaseName, staying } from '../text.ts';
@@ -165,6 +166,36 @@ function SampleProvider() {
   );
 }
 
+/**
+ * Peak-end hero once every change is verified, from the client view only: the
+ * added feature, the launch date, the features the client protected that stayed,
+ * the price, how many features moved and how many changes were checked.
+ */
+function ResultHero({ option }: { option: ClientOption | null }) {
+  const { view, protectedIds } = useClientApp();
+  const target = view.lastAgreed.targetDate;
+  const kept = option
+    ? staying(view, option).filter((m) => protectedIds.has(m.deliverableId)).map((m) => m.name)
+    : view.clientLocks.map((l) => l.name);
+  const changes = option ? option.added.length + option.deferred.length : 0;
+  return (
+    <VerifiedHero
+      source={view.mode === 'sample' ? 'Verified in sample' : 'Verified in Jira'}
+      headline={`${headline(view)} is in your ${formatShortDate(target)} launch.`}
+      sub={verifiedSub(target, option?.deliveryDate ?? target, kept)}
+      stats={
+        option
+          ? [
+              moneyStat('charge', 'Extra charge', option.customerPrice),
+              { key: 'deferred', label: option.deferred.length === 1 ? 'Feature deferred' : 'Features deferred', value: option.deferred.length },
+              { key: 'verified', label: 'Changes verified', value: changes, format: (n) => `${n}/${changes}` },
+            ]
+          : []
+      }
+    />
+  );
+}
+
 const SHOWN_STATUS: Record<Phase, ClientRequestView['status']> = { accepted: 'Accepted', confirmed: 'Pending resolution', done: 'Verified' };
 
 export function ResultScreen() {
@@ -195,8 +226,11 @@ export function ResultScreen() {
       reachable={reachable}
       onNavigate={navigate}
       busy={busy}
+      done={done}
     >
       <ErrorNotice />
+      {/* Peak-end: only once the last step is drawn done (never while pending). */}
+      {done && <ResultHero option={option} />}
       {note === 'cancellation-requested' && (
         <Notice title="Cancellation requested" live className="sela-appear">
           Your provider reviews it with you. Nothing is undone automatically, and the steps below are on hold until then.

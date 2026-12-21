@@ -1,6 +1,8 @@
 export { Button, type ButtonProps, type ButtonVariant } from './Button.tsx';
 export { Card, type CardProps } from './Card.tsx';
 export { Stepper, type Step } from './Stepper.tsx';
+export { StageIcon, type StageIconName } from './StageIcons.tsx';
+export { VerifiedHero, type HeroStat, type VerifiedHeroProps } from './VerifiedHero.tsx';
 export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from './SegmentedControl.tsx';
 export { Toggle, LockIcon, type ToggleProps } from './Toggle.tsx';
 export { Notice, type NoticeProps, type NoticeTone } from './Notice.tsx';

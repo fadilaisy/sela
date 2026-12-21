@@ -23,11 +23,15 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 /**
  * The number to show while `value` changes: counts from what is on screen now to
  * the new value over `duration` ms and always lands on the exact value. A change
- * mid-count starts from the current figure, never snaps back.
+ * mid-count starts from the current figure, never snaps back. `from` makes the
+ * first paint count up from that figure (an arrival); `delay` staggers it (keep it
+ * at 80ms or less per item). Without motion both are ignored: the value shows at once.
  */
-export function useCountUp(value: number, duration = 300): number {
-  const [shown, setShown] = useState(value);
-  const shownRef = useRef(value);
+export function useCountUp(value: number, duration = 300, { from, delay = 0 }: { from?: number; delay?: number } = {}): number {
+  const [initial] = useState(() => (from !== undefined && motionAllowed() ? from : value));
+  const [shown, setShown] = useState(initial);
+  const shownRef = useRef(initial);
+  const delayRef = useRef(delay);
   const frame = useRef<number | null>(null);
 
   useLayoutEffect(() => {
@@ -47,9 +51,16 @@ export function useCountUp(value: number, duration = 300): number {
       return stop;
     }
     stop();
+    // Only the first count waits for its stagger; later changes start at once.
+    const wait = delayRef.current;
+    delayRef.current = 0;
     let start: number | null = null;
     const step = (now: number) => {
-      if (start === null) start = now;
+      if (start === null) start = now + wait;
+      if (now < start) {
+        frame.current = requestAnimationFrame(step);
+        return;
+      }
       const t = Math.min(1, (now - start) / duration);
       if (t >= 1) {
         frame.current = null;

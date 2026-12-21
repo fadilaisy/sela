@@ -5,10 +5,11 @@ import type { ProviderRequestView } from '../../../../src/shared/api.ts';
 import type { IssueChange, OfferOption, OfferRevision } from '../../../../src/shared/types.ts';
 import { findMaterialChanges, type ConsentView, type MaterialChange } from '../../../../src/consent/index.ts';
 import { checkPlan } from '../../../../src/solver/solver.ts';
-import { currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
+import { clientLockedIssues, currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
 import { dateInZone, formatDateTime, formatWeekdayDate, listText } from '../../../ui/format.ts';
 import { useStepProgress, type ProgressState } from '../../../ui/motion.ts';
-import { Button, Card, CountUp, HoldToConfirm, Notice, Timeline, type TimelineItem } from '../../../ui/primitives/index.ts';
+import { Button, Card, CountUp, HoldToConfirm, Notice, Timeline, VerifiedHero, type TimelineItem } from '../../../ui/primitives/index.ts';
+import { moneyStat, verifiedSub } from '../../../ui/primitives/VerifiedHero.tsx';
 import { useProviderApp } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { breadcrumb, ErrorNotice, requestedName } from './common.tsx';
@@ -253,6 +254,32 @@ function Stale({ rev, option }: { rev: OfferRevision; option: OfferOption }) {
   );
 }
 
+/**
+ * Peak-end hero of a verified execution, from the real data: the requested feature,
+ * the release date (or the moved delivery), the protected features that stayed, the
+ * client price, how many features moved and how many issues read back.
+ */
+function ResultHero({ view, option, checked, total }: { view: ProviderRequestView; option: OfferOption | undefined; checked: number; total: number }) {
+  const ex = view.execution!;
+  const rev = view.revisions.find((r) => r.revisionId === ex.revisionId);
+  const deferred = new Set(option ? deferredIssues(view, option) : []);
+  const locked = [...(rev?.modelInputs.providerLocks ?? view.capacityPlan?.providerLocks ?? []), ...clientLockedIssues(view).keys()];
+  const kept = locked.filter((k) => !deferred.has(k)).map((k) => issueName(view, k));
+  const date = option?.deliveryDate ?? view.baseline.targetDate;
+  return (
+    <VerifiedHero
+      source={ex.mode === 'sample' ? 'Verified in sample' : 'Verified in Jira'}
+      headline={`${requestedName(view)} is in.`}
+      sub={verifiedSub(view.baseline.targetDate, date, kept)}
+      stats={[
+        moneyStat('charge', 'Extra charge', option?.customerPrice ?? null),
+        { key: 'deferred', label: option && option.deferredDeliverableIds.length === 1 ? 'Feature deferred' : 'Features deferred', value: option?.deferredDeliverableIds.length ?? null },
+        { key: 'verified', label: 'Issues verified', value: checked, format: (n) => `${n}/${total}` },
+      ]}
+    />
+  );
+}
+
 function Result() {
   const { view, sample, navigate } = useProviderApp();
   const ex = view.execution!;
@@ -317,7 +344,10 @@ function Result() {
       sub={<>{readAt ? `Checked ${formatDateTime(readAt, tz)} · ` : null}<CountUp value={shownChecked} /> of {total} read back</>}
       sample={sample}
       onNavigate={navigate}
+      done={verified}
     >
+      {/* Peak-end: only once verified and the timeline has reached its last step. */}
+      {verified && <ResultHero view={view} option={option} checked={checked} total={total} />}
       <div className="sela-split">
         <Card flush title="Changes in Jira" meta={<><CountUp value={shownChecked} /> of {total} checked</>} className="sela-split__main">
           <ul className="sela-rows">
