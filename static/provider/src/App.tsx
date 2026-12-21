@@ -7,7 +7,7 @@ import type { SelaClient, UiOperationInput, UiOperationName, UiOperationOutput }
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import { currentRevision, draftRevision } from '../../ui/data/model.ts';
 import { addDays, dateInZone } from '../../ui/format.ts';
-import { initWhatIf, whatIfReducer, type WhatIfAction, type WhatIfInputs, type WhatIfState } from './whatif/engine.ts';
+import { forecastKey, initWhatIf, whatIfReducer, type WhatIfAction, type WhatIfInputs, type WhatIfState } from './whatif/engine.ts';
 import type { Plan } from '../../../src/solver/types.ts';
 import type { Screen } from './shell.tsx';
 import { Overview, EmptyState, DeniedState, LoadError } from './screens/Overview.tsx';
@@ -24,6 +24,7 @@ export interface PendingOffer {
   plan: Plan;
   label: string;
   moneyHidden: boolean;
+  sourceKey: string;
 }
 
 type Load =
@@ -48,6 +49,8 @@ export interface ProviderApp {
   clearError: () => void;
   busy: boolean;
   whatIf: WhatIfState;
+  sourceKey: string;
+  forecastUpdated: boolean;
   dispatchWhatIf: (action: WhatIfAction) => void;
   restartWhatIf: (view?: ProviderRequestView) => void;
   /** Quote expiry as a calendar date (end of day in the baseline zone). Independent of the forecast day. */
@@ -98,6 +101,9 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   const [busy, setBusy] = useState(false);
   const requestId = client.defaultRequestId;
   const loadSeq = useRef(0);
+  const lastForecastKey = useRef<string | null>(null);
+  const [sourceKey, setSourceKey] = useState('');
+  const [forecastUpdated, setForecastUpdated] = useState(false);
 
   const reload = useCallback(async (): Promise<ProviderRequestView | null> => {
     if (!requestId) {
@@ -121,7 +127,13 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
     const today = dateInZone(client.now(), view.baseline.timeZone);
     setLoad({ status: 'ready', view });
     setScreen((s) => s ?? defaultScreen(view));
-    setWhatIf((w) => w ?? initWhatIf(view, today));
+    const key = forecastKey(view, today);
+    const changed = lastForecastKey.current !== null && lastForecastKey.current !== key;
+    lastForecastKey.current = key;
+    setSourceKey(key);
+    if (changed) setForecastUpdated(true);
+    // Rewind cannot resurrect a result priced against obsolete client locks.
+    setWhatIf((w) => (!w || changed ? initWhatIf(view, today, w?.current.inputs) : w));
     setValidUntil((v) => v ?? defaultExpiry(view, today));
     return view;
   }, [client, requestId]);
@@ -182,6 +194,8 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
       clearError: () => setActionError(null),
       busy,
       whatIf,
+      sourceKey,
+      forecastUpdated,
       dispatchWhatIf: (a) => setWhatIf((w) => (w ? whatIfReducer(w, a) : w)),
       restartWhatIf: (v = view) => setWhatIf(initWhatIf(v, today)),
       validUntil,
@@ -189,7 +203,7 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
       pending,
       setPending,
     };
-  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
+  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending, sourceKey, forecastUpdated]);
 
   const sample = client.mode === 'sample';
   if (load.status === 'loading') return <LoadingScreen sample={sample} />;

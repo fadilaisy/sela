@@ -16,23 +16,24 @@ function usePhase(): Phase {
 }
 
 /** The four steps after acceptance. "Verified" names the last one only once it is checked. */
-function steps(phase: Phase): { key: string; title: string; state: TimelineState }[] {
+function steps(phase: Phase, sample: boolean): { key: string; title: string; state: TimelineState }[] {
   const confirmed = phase !== 'accepted';
   const done = phase === 'done';
   return [
     { key: 'accepted', title: 'You accepted', state: 'done' },
     { key: 'confirm', title: 'Your provider confirms', state: confirmed ? 'done' : 'current' },
     { key: 'update', title: 'Plan updated', state: done ? 'done' : confirmed ? 'current' : 'todo' },
-    { key: 'check', title: done ? 'Verified' : 'Checked', state: done ? 'done' : 'todo' },
+    { key: 'check', title: done ? (sample ? 'Sample checked' : 'Verified in Jira') : 'Checked', state: done ? 'done' : 'todo' },
   ];
 }
 
 // Mobbin: Selfridges decision pending (horizontal numbered track with the current step)
 function ProgressTrack() {
   const phase = usePhase();
+  const { sample } = useClientApp();
   return (
     <ol className="sela-htrack" aria-label="Progress">
-      {steps(phase).map((s, i) => (
+      {steps(phase, sample).map((s, i) => (
         <li key={s.key} className={`sela-htrack__step is-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
           <span className="sela-htrack__label">
             {s.title}
@@ -50,11 +51,11 @@ function ProgressTrack() {
 // Mobbin: Selfridges decision pending (info pair: what happened / timeframe)
 function InfoPair() {
   const phase = usePhase();
-  const { view } = useClientApp();
+  const { view, sample } = useClientApp();
   const pair = {
     accepted: ['Your acceptance is recorded', 'Your provider confirms next. Until they do, nothing in your plan changes.'],
     confirmed: ['Your provider confirmed', 'The changes are going in and each one is read back. Your previous plan stays in effect until then.'],
-    done: ['Every change was made and read back', `The plan for the ${view.lastAgreed.releaseName} launch below is now in effect.`],
+    done: sample ? ['Sample changes applied', 'No live Jira issues or release dates changed.'] : ['Every change was made and read back', `The plan for the ${view.lastAgreed.releaseName} launch below is now in effect.`],
   }[phase];
   return (
     <div className="sela-infopair">
@@ -73,10 +74,11 @@ function InfoPair() {
 // Mobbin: Hers status timeline (done steps checked, current dot with "In progress", future muted)
 function ProviderConfirmation() {
   const phase = usePhase();
+  const { sample } = useClientApp();
   const confirmed = phase !== 'accepted';
   const done = phase === 'done';
   const pill = done ? (
-    <span className="sela-pill sela-pill--success">Verified</span>
+    <span className="sela-pill sela-pill--success">{sample ? 'Sample changes applied' : 'Verified in Jira'}</span>
   ) : confirmed ? (
     <span className="sela-pill sela-pill--pending">Confirmed, not checked yet</span>
   ) : (
@@ -86,22 +88,22 @@ function ProviderConfirmation() {
     accepted: 'Recorded. Nothing in your plan changed.',
     confirm: confirmed ? 'Confirmed' : 'Waiting for your provider',
     update: done ? 'Updated' : confirmed ? 'Updating now' : 'After your provider confirms',
-    check: done ? 'Every change read back and matches' : 'After the update, each change is read back',
+    check: sample ? (done ? 'Checked against the sample plan' : 'Checks are simulated') : done ? 'Every change read back and matches' : 'After the update, each change is read back',
   };
   return (
     <Card title="Provider confirmation" meta={pill} className="sela-provider-card">
       <p>
         {done
-          ? 'Your provider confirmed, and every change was made and read back. The plan below is now in effect.'
+          ? sample ? 'The demo applied and checked these changes in sample data only.' : 'Your provider confirmed, and every change was made and read back. The plan below is now in effect.'
           : confirmed
             ? 'Your provider confirmed. The changes are going in now and have not been checked yet. Your previous plan stays in effect until they are.'
             : "Your provider hasn't confirmed yet. Until they do, nothing in your plan changes."}
       </p>
       <Timeline
         label="Provider progress"
-        items={steps(phase).map((s) => ({
+        items={steps(phase, sample).map((s) => ({
           ...s,
-          title: s.key === 'check' && done ? 'All changes verified' : s.title,
+          title: s.key === 'check' && done && !sample ? 'All changes verified' : s.title,
           detail: detail[s.key],
           chip: s.state === 'current' ? 'In progress' : undefined,
         }))}
@@ -146,7 +148,7 @@ export function ResultScreen() {
       stage="confirm"
       title={title}
       status={<StatusPill view={view} block={block} />}
-      sub={done ? 'Your plan below is the one now in effect.' : 'You accepted. Your provider confirms separately before anything changes.'}
+      sub={done ? (sample ? 'This is the updated sample plan. No live Jira changes were made.' : 'Your plan below is the one now in effect.') : 'You accepted. Your provider confirms separately before anything changes.'}
       sample={sample}
       reachable={reachable}
       onNavigate={navigate}
@@ -205,7 +207,7 @@ export function ResultScreen() {
               </div>
             )}
             <span className="sela-meta">
-              {done ? 'This replaces your previous plan.' : 'Your previous plan stays in effect until every change is checked.'}
+              {done ? (sample ? 'This replaces the previous sample plan.' : 'This replaces your previous plan.') : 'Your previous plan stays in effect until every change is checked.'}
             </span>
           </Card>
         )}

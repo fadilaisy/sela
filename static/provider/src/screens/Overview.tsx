@@ -36,12 +36,12 @@ interface Todo {
 }
 
 /** The one thing the provider has to do next on this request, from SM01/SM02. */
-function todoFor(view: ProviderRequestView, today: IsoDate): Todo {
+function todoFor(view: ProviderRequestView, today: IsoDate, sample: boolean): Todo {
   const rev = currentRevision(view);
   const name = view.request.clientDisplayName;
   const label = rev?.options[0]?.label;
   if (view.request.state === 'Resolved' || view.execution?.state === 'Verified') {
-    return { title: 'Applied and checked', body: 'Every change was saved and read back from Jira.', action: { label: 'See the result', to: 'confirm' } };
+    return { title: 'Applied and checked', body: sample ? 'Changes were applied to sample data. No Jira issues changed.' : 'Every change was saved and read back from Jira.', action: { label: 'See the result', to: 'confirm' } };
   }
   if (!rev) {
     return {
@@ -68,6 +68,7 @@ function todoFor(view: ProviderRequestView, today: IsoDate): Todo {
   }
   switch (rev.state) {
     case 'Published':
+      if (sample) return { title: `Can the launch stay on schedule?`, body: 'Start with the forecast. Explore what moves, what stays, and what it costs before you replace the sample offer.', action: { label: 'Open what-if', to: 'whatif' } };
       return { title: `Offer ${rev.version} is waiting for ${name}.`, body: 'You can search again while you wait; a new offer replaces this one.', action: { label: 'Open offer', to: 'offer' } };
     case 'Accepted':
       return { title: `${name} accepted "${label}". Confirm it to apply the changes in Jira.`, action: { label: 'Review and confirm', to: 'confirm' } };
@@ -86,8 +87,8 @@ function todoFor(view: ProviderRequestView, today: IsoDate): Todo {
 
 // Mobbin: Contra review ("Review Alex's project" block with one ink action)
 function TodoBlock() {
-  const { view, today, navigate } = useProviderApp();
-  const todo = todoFor(view, today);
+  const { view, today, sample, navigate } = useProviderApp();
+  const todo = todoFor(view, today, sample);
   const id = useId();
   return (
     <section aria-labelledby={id} className={`sela-todo${todo.tone ? ` is-${todo.tone}` : ''}`}>

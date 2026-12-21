@@ -1,24 +1,40 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sela demo</title>
-    <style>
-      body { font: 15px/1.5 system-ui, sans-serif; margin: 48px; color: #1f2328; }
-      code { font-size: 13px; }
-    </style>
-  </head>
-  <body>
-    <h1>Sela demo (sample data)</h1>
-    <p>Open both apps in two tabs. They share one sample, so what one side does shows up on the other.</p>
-    <ul>
-      <li><a href="/provider/" target="_blank">Provider (Jira project page)</a></li>
-      <li><a href="/client/" target="_blank">Client Maya (portal)</a></li>
-    </ul>
-    <p>
-      <code>?reset=1</code> starts the sample again in every tab. <code>?today=2026-12-19</code> moves the sample day
-      forward (default Dec 18). Each page also has a <b>Reset sample</b> button next to the sample badge.
-    </p>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sela · Scope negotiation demo</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f3f6fa;color:#16233a;font:16px/1.5 system-ui,sans-serif}
+    main{max-width:880px;margin:auto;padding:clamp(24px,6vh,70px) 24px} header,.tags{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .brand{font-weight:750;font-size:22px}.label{font-size:13px;padding:4px 10px;border-radius:999px;background:#e5efff;color:#183a73}
+    h1{font-size:clamp(35px,6vw,54px);line-height:1.05;letter-spacing:-.055em;margin:32px 0 14px;max-width:16ch}
+    p{margin:0;color:#3d5068;max-width:65ch}.tags{padding:0;margin:20px 0 26px;list-style:none}
+    .tags li{font-size:14px;font-weight:650;color:#1a3b65;background:#e7effc;border-radius:7px;padding:6px 10px}
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 20px}
+    .choice{display:flex;flex-direction:column;min-width:0;gap:7px;padding:21px;border:1px solid #d1dce9;border-radius:14px;background:#fff;color:inherit;text-decoration:none}
+    .choice:hover{border-color:#2059be}.choice:focus-visible{outline:3px solid #2059be;outline-offset:4px}
+    .choice--primary{background:#173767;color:white;border-color:#173767}.choice--primary p{color:#e4edff}
+    .choice small{font-weight:700}.choice b{font-size:21px;line-height:1.15}.choice span{font-weight:700;font-size:14px;margin-top:8px}
+    footer{border-top:1px solid #d1dce9;padding-top:14px;color:#41546d;font-size:14px}
+    @media(max-width:540px){.choices{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header><strong class="brand">Sela</strong><span class="label">Interactive sample · no Jira changes</span></header>
+  <h1>See what moves before you say yes.</h1>
+  <p>Maya wants Advanced reports by Dec 23 without expanding her budget. Explore what can move, then decide what must stay.</p>
+  <ul class="tags" aria-label="What you negotiate"><li>Launch date</li><li>Features in scope</li><li>Added price</li></ul>
+  <div class="choices">
+    <a class="choice choice--primary" href="/provider/?today=2026-12-18" target="_blank" rel="noopener">
+      <small>1 · Provider</small><b>Start with the forecast</b><p>Open What-if and see the cost of keeping Dec 23.</p><span>Open provider view ↗</span>
+    </a>
+    <a class="choice" href="/client/?today=2026-12-18" target="_blank" rel="noopener">
+      <small>2 · Client</small><b>Protect a feature</b><p>Compare the offer and protect Usage insights. Watch the provider's options change.</p><span>Open client view ↗</span>
+    </a>
+  </div>
+  <footer>Open both views in tabs in the same browser to share the sample. Use <strong>Reset sample</strong> in either view to start over.</footer>
+</main>
+</body>
 </html>

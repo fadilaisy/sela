@@ -440,7 +440,7 @@ function History({ onRewind }: { onRewind: () => void }) {
 
 export function WhatIf() {
   const app = useProviderApp();
-  const { view, whatIf, dispatchWhatIf, sample, navigate, setPending, actionError, clearError } = app;
+  const { view, whatIf, dispatchWhatIf, sample, navigate, setPending, actionError, clearError, sourceKey, forecastUpdated } = app;
   const entry = whatIf.current;
   const { timeline: tl, day, error } = entry.result;
   const selected = day?.alternatives[entry.selected] ?? null;
@@ -455,7 +455,7 @@ export function WhatIf() {
   const onRewind = () => dispatchWhatIf({ type: 'rewind' });
   const onReview = () => {
     if (!selected || !day) return;
-    setPending({ inputs: entry.inputs, decisionDay: day.date, plan: selected, label: optionName(entry.selected), moneyHidden: !!tl?.moneyHidden });
+    setPending({ inputs: entry.inputs, decisionDay: day.date, plan: selected, label: optionName(entry.selected), moneyHidden: !!tl?.moneyHidden, sourceKey });
     navigate('offer');
   };
   const notices = missingDataNotices(view, tl, day);
@@ -473,6 +473,14 @@ export function WhatIf() {
       onNavigate={navigate}
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
+      {selected && view.capacityPlan && (
+        <section className="sela-tradeoff" aria-label="Selected trade-off">
+          <span><small>Target delivery</small><strong>{tl?.datesHidden ? 'Date not shown' : formatShortDate(view.baseline.targetDate)}</strong></span>
+          <span><small>Move to {view.baseline.laterRelease.name}</small><strong>{selected.deferred.length} {selected.deferred.length === 1 ? 'feature' : 'features'}</strong></span>
+          <span><small>Extra internal cost</small><strong>{planCost(selected, view.capacityPlan.currency)}</strong></span>
+        </section>
+      )}
+      {forecastUpdated && <Notice title="Forecast refreshed" live>Release inputs changed. The options now use the latest scope and estimates.</Notice>}
       {error && <Notice tone="danger" title="Sela couldn't run this forecast">{error}</Notice>}
       {!view.capacityPlan && <Notice title="No capacity plan yet">Hours left per feature are missing, so Sela can't forecast anything.</Notice>}
       {notices.length > 0 && (

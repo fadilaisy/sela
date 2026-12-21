@@ -256,13 +256,14 @@ describe('acceptance, pending and verified (F6, F13, F14)', () => {
     // Sample stand-in for the provider: apply and check, then "Verified" appears.
     await user.click(screen.getByRole('button', { name: 'Play the provider: update the plan' }));
     await screen.findByRole('heading', { level: 1, name: 'Advanced reports is in the Launch Dec 23 launch' });
-    const done = within(screen.getByRole('region', { name: 'Provider confirmation' })).getByText('Verified');
+    const done = within(screen.getByRole('region', { name: 'Provider confirmation' })).getByText('Sample changes applied');
     expect(done.className).toContain('sela-pill--success');
   });
 
-  it('shows "Verified" only for a checked result', async () => {
+  it('labels a checked sample result without claiming Jira verification', async () => {
     await open('verified');
-    expect(screen.getAllByText('Verified').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Sample changes applied').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Verified in Jira')).toBeNull();
     expect(screen.getByRole('complementary', { name: 'Your plan now' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ask to cancel' })).toBeNull();
   });

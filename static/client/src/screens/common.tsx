@@ -20,7 +20,7 @@ export function StatusPill({ view, block }: { view: ClientRequestView; block: Bl
     case 'Pending resolution':
       return <span className="sela-pill sela-pill--pending">Confirmed, updating your plan</span>;
     case 'Verified':
-      return <span className="sela-pill sela-pill--success">Verified</span>;
+      return <span className="sela-pill sela-pill--success">{view.mode === 'sample' ? 'Sample complete' : 'Verified in Jira'}</span>;
     case 'Withdrawn':
       return <span className="sela-pill">Withdrawn</span>;
   }

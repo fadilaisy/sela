@@ -66,8 +66,17 @@ export function defaultDecisionDay(view: ProviderRequestView, today: IsoDate): I
   return days.find((d) => d > today) ?? days.at(-1)!;
 }
 
-export function initWhatIf(view: ProviderRequestView, today: IsoDate): WhatIfState {
-  const inputs: WhatIfInputs = { date: defaultDecisionDay(view, today), locks: [...(view.capacityPlan?.providerLocks ?? [])] };
+/** Only material inputs participate. Activity and offer reads cannot erase a forecast. */
+export function forecastKey(view: ProviderRequestView, today: IsoDate): string {
+  return JSON.stringify([today, view.baseline, view.capacityPlan, [...view.request.clientLocks].sort()]);
+}
+
+export function initWhatIf(view: ProviderRequestView, today: IsoDate, previous?: WhatIfInputs): WhatIfState {
+  const savedDay = previous?.date;
+  const inputs: WhatIfInputs = {
+    date: savedDay && view.capacityPlan?.workingDays?.includes(savedDay) ? savedDay : defaultDecisionDay(view, today),
+    locks: previous ? [...previous.locks] : [...(view.capacityPlan?.providerLocks ?? [])],
+  };
   return { current: { run: 1, inputs, result: runWhatIf(view, inputs), selected: 0 }, past: [], nextRun: 2 };
 }
 

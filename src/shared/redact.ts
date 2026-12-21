@@ -18,8 +18,9 @@ function deliverable(baseline: Baseline, id: string): ClientDeliverable {
   return { deliverableId: d.id, name: d.name };
 }
 
-function clientOffer(baseline: Baseline, rev: OfferRevision): ClientOffer | null {
-  if (!CLIENT_VISIBLE_REVISION_STATES.includes(rev.state)) return null;
+function clientOffer(baseline: Baseline, rev: OfferRevision, showSampleStale: boolean): ClientOffer | null {
+  // Only a previously published, current sample offer can remain as read-only context.
+  if (!CLIENT_VISIBLE_REVISION_STATES.includes(rev.state) && !(showSampleStale && rev.state === 'Stale' && rev.publishedAt)) return null;
   const options: ClientOption[] = [];
   for (const o of rev.options) {
     // An option without a provider-set price is not approved for the client (D4, F8).
@@ -68,7 +69,7 @@ function status(view: ProviderRequestView, offer: ClientOffer | null): ClientSta
 export function toClientView(view: ProviderRequestView): ClientRequestView {
   const { baseline, request } = view;
   const current = view.revisions.find((r) => r.revisionId === request.currentRevisionId) ?? null;
-  const offer = current && request.state !== 'Withdrawn' ? clientOffer(baseline, current) : null;
+  const offer = current && request.state !== 'Withdrawn' ? clientOffer(baseline, current, request.mode === 'sample') : null;
   return {
     mode: request.mode,
     requestId: request.id,

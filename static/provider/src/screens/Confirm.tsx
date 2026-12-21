@@ -118,7 +118,7 @@ function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption 
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
       <div className="sela-split">
-        <Card flush title="Changes Sela will make in Jira" meta={`Fix version · ${option.issueChanges.length} issues`} className="sela-split__main">
+        <Card flush title={sample ? 'Changes Sela will simulate' : 'Changes Sela will make in Jira'} meta={`Fix version · ${option.issueChanges.length} issues`} className="sela-split__main">
           <ChangeRows view={view} changes={option.issueChanges} />
         </Card>
         {/* Mobbin: Deel request changes (numbered steps inside the card for the confirm inputs) */}
@@ -253,21 +253,21 @@ function Result() {
     { key: 'confirm', title: 'You confirmed', time: confirmedAt ? formatDateTime(confirmedAt, tz) : undefined, state: 'done' },
     {
       key: 'apply',
-      title: 'Applying changes in Jira',
+      title: sample ? 'Applying sample changes' : 'Applying changes in Jira',
       time: firstWrite ? formatDateTime(firstWrite, tz) : undefined,
       detail: `${saved} of ${total} saved`,
       state: applying ? 'current' : partial && saved < total ? 'blocked' : 'done',
     },
     {
       key: 'check',
-      title: 'Checking against Jira',
+      title: sample ? 'Checking sample changes' : 'Checking against Jira',
       time: readAt ? formatDateTime(readAt, tz) : undefined,
       detail: `${checked} of ${total} read back and match`,
       state: verified || checked === total ? 'done' : applying ? 'todo' : partial ? 'blocked' : 'current',
     },
     {
       key: 'verified',
-      title: 'Verified',
+      title: sample ? 'Sample complete' : 'Verified in Jira',
       detail: verified ? `${view.baseline.sourceRelease.name} now includes ${requestedName(view)}` : 'Only once every change is read back',
       state: verified ? 'done' : 'todo',
     },
@@ -283,7 +283,7 @@ function Result() {
       onNavigate={navigate}
     >
       <div className="sela-split">
-        <Card flush title="Changes in Jira" meta={`${checked} of ${total} checked`} className="sela-split__main">
+        <Card flush title={sample ? 'Changes in the sample plan' : 'Changes in Jira'} meta={`${checked} of ${total} checked`} className="sela-split__main">
           <ul className="sela-rows">
             {ex.expectedChanges.map((c) => {
               const obs = ex.observed.find((o) => o.issueKey === c.issueKey);
@@ -304,13 +304,13 @@ function Result() {
             })}
           </ul>
         </Card>
-        <Card as="aside" title={verified ? 'All changes read back' : partial ? 'Some changes are missing' : 'Working on it'} className="sela-split__side">
+        <Card as="aside" title={verified ? (sample ? 'Sample changes applied' : 'All changes read back') : partial ? 'Some changes are missing' : 'Working on it'} className="sela-split__side">
           <p>
             {verified
-              ? `Every change was saved and read back from Jira. ${view.baseline.sourceRelease.name} now includes ${requestedName(view)}.`
+              ? sample ? 'Changes were applied and checked in the sample. No Jira issues were changed.' : `Every change was saved and read back from Jira. ${view.baseline.sourceRelease.name} now includes ${requestedName(view)}.`
               : partial
                 ? 'Sela kept the changes that worked and will only retry the ones that are missing. It won\'t undo or repeat the others.'
-                : 'Sela saves each change, then reads it back from Jira. Nothing counts as done until it is read back.'}
+                : sample ? 'Sela checks each simulated change against sample data.' : 'Sela saves each change, then reads it back from Jira. Nothing counts as done until it is read back.'}
           </p>
           {/* Mobbin: Airbnb data request summary (received, preparing, ready as a vertical check timeline with timestamps) */}
           <Timeline label="Apply progress" items={steps} />

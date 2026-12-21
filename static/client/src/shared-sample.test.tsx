@@ -62,6 +62,61 @@ describe('provider and client on one shared sample', () => {
     expect(keep.textContent).toContain('Usage insights');
   });
 
+  it('recalculates an open forecast and blocks a review from an obsolete snapshot', async () => {
+    const user = userEvent.setup();
+    const { provider, p, c } = sideBySide();
+    await user.click(await p.findByRole('button', { name: 'Open what-if' }));
+    const optionA = () => p.getByRole('button', { name: /^Option A Selected/ });
+    expect(optionA().textContent).toContain('Usage insights');
+    await user.click(await c.findByRole('button', { name: 'Compare with your current plan' }));
+    await user.click(c.getByRole('button', { name: 'Protect Usage insights' }));
+    await waitFor(() => expect(optionA().textContent).not.toContain('Usage insights'));
+    expect(p.getByText('Forecast refreshed')).toBeTruthy();
+
+    await user.click(p.getByRole('button', { name: 'Review and publish Option A' }));
+    const publish = await p.findByRole<HTMLButtonElement>('button', { name: 'Publish to Maya' });
+    expect(publish.disabled).toBe(false);
+    await user.click(c.getByRole('button', { name: 'Protect Saved filters' }));
+    await waitFor(() => expect(publish.disabled).toBe(true));
+    expect(p.getByText('The forecast changed')).toBeTruthy();
+    await user.click(publish);
+    expect(provider.sample!.calls).not.toContain('provider.saveDraft');
+  });
+
+  it('shows stale consent on the other tab and after a reload', async () => {
+    const user = userEvent.setup();
+    const { bus, provider, c } = sideBySide();
+    await user.click(await c.findByRole('button', { name: 'Compare with your current plan' }));
+    await user.click(c.getByRole('button', { name: 'Accept this option' }));
+    await user.click(await c.findByRole('checkbox'));
+    await user.click(c.getByRole('button', { name: 'Accept offer' }));
+    await c.findByRole('heading', { name: 'Waiting for provider confirmation' });
+    provider.sample!.editEstimate('AT-207', 'backend', 16);
+    await c.findByRole('heading', { name: 'This offer is out of date' });
+    const reloaded = render(<ClientApp portal={createSampleClient({ today: '2026-12-18', store: bus.connect() })} />);
+    await within(reloaded.container).findByRole('heading', { name: 'This offer is out of date' });
+  });
+
+  it('does not publish a saved sample draft if a new client lock conflicts', async () => {
+    const { provider, portal } = sideBySide();
+    const data = {
+      requestId: REQ, decisionDay: '2026-12-18', providerLocks: ['AT-207'],
+      validUntil: '2026-12-19T23:59:59-05:00',
+      options: [{ label: 'Option A', deferredIssueKeys: ['AT-202', 'AT-204', 'AT-205', 'AT-206'], customerPrice: { currency: 'USD', minor: 0 } }],
+    };
+    const draft = await provider.invoke('provider.saveDraft', data);
+    if (!draft.ok) throw new Error(draft.error.message);
+    const first = await portal.invoke('client.getRequest', { requestId: REQ });
+    if (!first.ok) throw new Error(first.error.message);
+    const usageInsights = first.data.lastAgreed.milestones.find((m) => m.name === 'Usage insights')!;
+    expect(await portal.sample!.setClientLock!(usageInsights.deliverableId, true)).toBe(true);
+    const publish = await provider.invoke('provider.publishRevision', { requestId: REQ, revisionId: draft.data.revisionId });
+    expect(publish.ok).toBe(false);
+    if (!publish.ok) expect(publish.error.code).toBe('STALE_REVISION');
+    const after = await portal.invoke('client.getRequest', { requestId: REQ });
+    expect(after.ok && after.data.offer?.version).toBe(1);
+  });
+
   it('shows Reset sample next to the badge only for the shared sample', async () => {
     const bus = createMemorySampleBus();
     const portal = createSampleClient({ today: '2026-12-18', store: bus.connect() });

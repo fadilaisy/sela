@@ -4,8 +4,9 @@
 // into "ask for a new offer".
 import { useId } from 'react';
 import type { ClientOption } from '../../../../src/shared/api.ts';
-import { formatShortDate, listText } from '../../../ui/format.ts';
+import { formatMoney, formatShortDate, listText } from '../../../ui/format.ts';
 import { Button, Card, LockIcon, Notice, RadioCards, Toggle } from '../../../ui/primitives/index.ts';
+import { expiryDate } from '../actions.ts';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { headline, laterReleaseName } from '../text.ts';
@@ -53,9 +54,14 @@ export function CompareScreen() {
       )}
       {offer && option && (
         <>
+          <section className="sela-tradeoff" aria-label="Offer at a glance">
+            <span><small>Delivered</small><strong>{formatShortDate(option.deliveryDate)}</strong></span>
+            <span><small>Move to {laterReleaseName(option)}</small><strong>{option.deferred.length} {option.deferred.length === 1 ? 'feature' : 'features'}</strong></span>
+            <span><small>Added to fixed price</small><strong>{formatMoney(option.customerPrice)}</strong></span>
+          </section>
           {/* Mobbin: Klaviyo compare plans (cards side by side, ink Select at the bottom, stacked on phone) */}
           <Card title={<span id={headingId}>{offer.options.length > 1 ? `Choose one of ${offer.options.length} options` : 'The offer'}</span>} meta={`Offer ${offer.version} for ${headline(view)}`}>
-            <RadioCards
+            {offer.options.length > 1 ? <RadioCards
               labelledBy={headingId}
               className="sela-compare"
               value={option.optionId}
@@ -65,7 +71,7 @@ export function CompareScreen() {
                 value: o.optionId,
                 content: <OptionPlan view={view} offer={offer} option={o} protectedIds={protectedIds} tags={optionTags(view, offer, o, protectedIds)} />,
               }))}
-            />
+            /> : <p>{offer.validUntil ? `Respond by ${formatShortDate(expiryDate(offer.validUntil))}.` : 'No response deadline set.'}</p>}
           </Card>
 
           {/* Mobbin: Lyssna compare table (highlighted row for what the user cares about: protected features) */}

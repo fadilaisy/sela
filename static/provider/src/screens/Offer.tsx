@@ -18,7 +18,9 @@ import { ExpiryField, expiryError } from './ExpiryField.tsx';
 export function parsePrice(text: string): number | null {
   const clean = text.replace(/[,\s$]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  return Math.round(Number(clean) * 100);
+  const [whole, cents = ''] = clean.split('.');
+  const minor = Number(whole) * 100 + Number(cents.padEnd(2, '0'));
+  return Number.isSafeInteger(minor) && minor <= 99_999_999_999 ? minor : null;
 }
 
 /** The client view of this offer as if it were published now, built by the real redaction (toClientView). */
@@ -107,13 +109,14 @@ function KeptFromClient({ name }: { name: string }) {
 }
 
 function PublishForm({ pending }: { pending: PendingOffer }) {
-  const { view, today, sample, navigate, validUntil, setValidUntil, call, reload, setPending, busy, actionError, clearError, client: sela } = useProviderApp();
+  const { view, today, sample, navigate, validUntil, setValidUntil, call, reload, setPending, busy, actionError, clearError, sourceKey, client: sela } = useProviderApp();
   const plan = view.capacityPlan!;
   const currency = plan.currency;
   const cost = moneyFromMajor(pending.plan.addedCost, currency);
   const [priceText, setPriceText] = useState(() => (cost ? String(cost.minor / 100) : ''));
   const priceId = useId();
   const priceMinor = parsePrice(priceText);
+  const outdated = pending.sourceKey !== sourceKey;
   const expiryProblem = expiryError(validUntil, today, view.baseline.targetDate);
   const open = currentRevision(view);
   const replaces = open && ['Published', 'Countered', 'Stale', 'Expired'].includes(open.state) ? open : null;
@@ -123,7 +126,7 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
   const cv = previewClientView(view, pending, priceMinor, validIso, sela.now());
 
   const publish = async () => {
-    if (priceMinor === null || expiryProblem) return;
+    if (priceMinor === null || expiryProblem || outdated || busy) return;
     const draft = await call('provider.saveDraft', {
       requestId: view.request.id,
       decisionDay: pending.decisionDay ?? plan.asOf,
@@ -152,11 +155,14 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
       busy={busy}
     >
       <ErrorNotice message={actionError} onDismiss={clearError} />
+      {outdated && <Notice tone="warning" title="The forecast changed" live>
+        Go back to what-if and review the latest options before sending an offer.
+      </Notice>}
       <div className="sela-split">
         <div className="sela-split__main sela-stack">
           {/* Mobbin: PayPal preview as customer ("Here's what your customer will see" neutral banner) */}
           <Notice>Here's what {client} will see in the portal. Hours, rates, internal cost, Jira issue keys and notes stay with you.</Notice>
-          <ClientFrame cv={cv} />
+          {!outdated && <ClientFrame cv={cv} />}
           <KeptFromClient name={client} />
         </div>
         {/* Mobbin: PayPal preview as customer (total and action in a side card); HubSpot quote review ("Quote expires" kept separate) */}
@@ -179,7 +185,7 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
                   />
                 </div>
                 <span id={`${priceId}-hint`} className="sela-field__hint">
-                  {cost === null
+                  {priceText !== '' && priceMinor === null ? 'Enter a nonnegative amount below one billion with up to two decimal places.' : cost === null
                     ? `Internal cost is hidden because a rate is missing. Set ${client}'s price from your own estimate.`
                     : bought.length
                       ? <>Your internal cost is <Money value={cost} inline /> for {listText(bought)} bought hours. {client} sees only this price.</>
@@ -206,7 +212,7 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
             </Notice>
           )}
           <div className="sela-actions sela-actions--stack">
-            <Button variant="primary" onClick={publish} disabled={priceMinor === null || !!expiryProblem || busy}>
+            <Button variant="primary" onClick={publish} disabled={priceMinor === null || !!expiryProblem || outdated || busy}>
               Publish to {client}
             </Button>
             <Button variant="quiet" onClick={() => navigate('whatif')}>Back to what-if</Button>

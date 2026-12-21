@@ -1,4 +1,9 @@
 /* Base and primitive styles. Weights 400/500/600 only, sentence case, no gradients. */
+.sela-tradeoff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--sela-border,#dbe3ee);border-radius:12px;background:var(--sela-bg,#fff);padding:4px;gap:4px}
+.sela-tradeoff>span{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:8px;background:#edf3ff;min-width:0;color:#162a45;overflow-wrap:anywhere}
+.sela-tradeoff small{font-weight:600;font-size:12px}
+.sela-tradeoff strong{font-size:clamp(1rem,2vw,1.35rem);font-variant-numeric:tabular-nums}
+@media (max-width:460px){.sela-tradeoff>span{padding:8px}.sela-tradeoff strong{font-size:1rem}}
 *,
 *::before,
 *::after {

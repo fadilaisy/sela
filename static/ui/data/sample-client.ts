@@ -38,7 +38,7 @@ import type {
   UiOperationName,
   UiOperationOutput,
 } from './contract.ts';
-import { currentRevision, deliverableForIssue, issueName, moneyFromMajor, solverInputFor } from './model.ts';
+import { clientLockedIssues, currentRevision, deliverableForIssue, issueName, moneyFromMajor, solverInputFor } from './model.ts';
 import type { SampleOperation, SampleSnapshot, SampleStore } from './shared-sample.ts';
 
 export const SAMPLE_PROVIDER: ConsentActor = { accountId: 'sample-provider-freelancer', role: 'provider' };
@@ -274,6 +274,15 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       if (!known(input.requestId)) return denied();
       if (!view.capacityPlan) return fail('VALIDATION', 'There is no capacity plan to price this draft.');
       if (!input.options.length || input.options.length > 3) return fail('VALIDATION', 'A draft needs one to three options.');
+      if (input.options.some(({ customerPrice }) => customerPrice &&
+        (customerPrice.currency !== view.capacityPlan!.currency || !Number.isSafeInteger(customerPrice.minor) || customerPrice.minor < 0 || customerPrice.minor > 99_999_999_999))) {
+        return fail('VALIDATION', 'Set a valid price below one billion in the quote currency.');
+      }
+      const active = currentRevision(view);
+      if (view.execution || view.request.state === 'Agreed' || view.request.state === 'Resolved' || view.request.state === 'Withdrawn' ||
+        active?.state === 'Accepted' || active?.state === 'Confirmed') {
+        return fail('INVALID_TRANSITION', 'This request can no longer take a new offer.');
+      }
       if (input.validUntil !== null && !Number.isFinite(Date.parse(input.validUntil))) {
         return fail('VALIDATION', 'Offer expiry is not a valid time.');
       }
@@ -330,6 +339,15 @@ export function createSampleClient(opts: SampleClientOptions = {}): SelaClient {
       }
       if (revision.validUntil && Date.parse(revision.validUntil) <= clockMs) {
         return fail('VALIDATION', 'The offer would already be expired.');
+      }
+      const active = currentRevision(view);
+      if (view.execution || view.request.state === 'Agreed' || view.request.state === 'Resolved' || view.request.state === 'Withdrawn' ||
+        active?.state === 'Accepted' || active?.state === 'Confirmed') {
+        return fail('INVALID_TRANSITION', 'This request can no longer take a new offer.');
+      }
+      const protectedIssues = clientLockedIssues(view);
+      if (revision.options.some((o) => o.issueChanges.some((c) => protectedIssues.has(c.issueKey) && c.to.includes(view.baseline.laterRelease.id)))) {
+        return fail('STALE_REVISION', 'The client protected a feature in this draft. Refresh the forecast and review a new option.');
       }
       const changes = findMaterialChanges(view, revision.revisionId, revision.options[0].optionId, null)
         .filter((c) => !c.path.startsWith('capacityPlan.providerLocks'));

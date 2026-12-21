@@ -107,9 +107,15 @@ export function App({ portal, initialScreen }: AppProps) {
     }
     const view = r.data;
     setLoad({ status: 'ready', view });
-    setScreen((s) => s ?? defaultScreen(view));
+    setScreen((s) => {
+      if (view.offer?.state === 'Stale' && (s === 'result' || s === 'accept' || s === 'counter')) return 'request';
+      return s ?? defaultScreen(view);
+    });
     setSelected((id) => (view.offer?.options.some((o) => o.optionId === id) ? id : view.offer?.options[0]?.optionId ?? null));
-    setProtected((p) => new Set([...p, ...view.clientLocks.map((l) => l.deliverableId)]));
+    setProtected((p) => {
+      const saved = view.clientLocks.map((l) => l.deliverableId);
+      return new Set(portal.sample?.setClientLock ? saved : [...p, ...saved]);
+    });
     return view;
   }, [portal, requestId]);
 
@@ -160,7 +166,12 @@ export function App({ portal, initialScreen }: AppProps) {
           return next;
         });
         const save = portal.sample?.setClientLock;
-        if (save) void save(id, on).then(() => reload());
+        if (save) void save(id, on)
+          .then((ok) => {
+            if (!ok) setError('This feature could not be protected. The request may have changed.');
+          })
+          .catch(() => setError('Could not save the protected feature. Try again.'))
+          .finally(() => void reload());
       },
       protectSaved: !!portal.sample?.setClientLock,
       acceptedOptionId,
