@@ -7,6 +7,7 @@
 import ResolverImport from '@forge/resolver';
 import { asUser, route, type Route } from '@forge/api';
 import { handleImportRelease, handleListReleases, type ForgeContext } from './release/handlers.ts';
+import { handleForecastRelease } from './release/forecast.ts';
 import type { JiraReadPort, JiraResponse } from './release/types.ts';
 
 // @forge/resolver is CommonJS with a default export. Bundlers differ on whether
@@ -60,6 +61,10 @@ resolver.define('provider.listReleases', ({ payload, context }: { payload: unkno
 
 resolver.define('provider.importRelease', ({ payload, context }: { payload: unknown; context: unknown }) =>
   handleImportRelease(payload, context as ForgeContext, deps),
+);
+
+resolver.define('provider.forecastRelease', ({ payload, context }: { payload: unknown; context: unknown }) =>
+  handleForecastRelease(payload, context as ForgeContext, deps),
 );
 
 export const handler = resolver.getDefinitions();

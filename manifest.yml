@@ -19,7 +19,7 @@ modules:
         function: resolver
   function:
     - key: resolver
-      handler: index.handler
+      handler: forge-entry.handler
 resources:
   - key: provider-ui
     path: static/provider/build

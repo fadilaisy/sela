@@ -17,7 +17,8 @@
     "dev:provider": "vite --config static/provider/vite.config.ts",
     "dev:client": "vite --config static/client/vite.config.ts",
     "check": "npm run typecheck && npm test && npm run check:ui",
-    "example-payload": "node scripts/example-payload.ts"
+    "example-payload": "node scripts/example-payload.ts",
+    "build:forge": "npm run build:ui && tsc -p tsconfig.forge.json && node scripts/check-forge-build.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

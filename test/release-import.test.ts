@@ -1,3 +1,4 @@
+import { handleForecastRelease } from '../src/release/forecast.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importLiveRelease, listLiveReleases, MAX_PAGES } from '../src/release/live.ts';
@@ -466,4 +467,37 @@ test('role, account and project sent in the payload are ignored', async () => {
   });
   assert.equal(ok2.state, 'imported');
   if (ok2.state === 'imported') assert.deepEqual([ok2.data.actor.accountId, ok2.data.actor.role], ['runtime-user', 'provider']);
+});
+
+// Judge flow: authorized Jira import is the source of the options, not Atlas/browser state.
+test('release forecast prices a Jira snapshot with the same options solver', async () => {
+  const context: ForgeContext = { accountId: 'user-1', moduleKey: 'sela-provider-page', extension: { type: 'jira:projectPage', project: { key: 'SL' } } };
+  const payload = { mode: 'live', versionId: '10100', requestedHours: 6, spareHours: 2, extraHours: 4, hourlyRate: 100 };
+  const check = async (remainingSeconds: number) => {
+    const jira = fakeJira({ pages: [ok({ issues: [
+      issue('SL-1', { timeestimate: remainingSeconds }),
+      issue('SL-2', { timeestimate: null }),
+    ], isLast: true })] });
+    const result = await handleForecastRelease(payload, context, { livePort: () => jira.port, now: CTX.now });
+    assert.equal(result.state, 'forecast');
+    assert.ok(jira.calls.includes('search first'));
+    assert.equal(result.mode, 'live');
+    assert.equal(result.notConsidered, 1);
+    assert.ok(result.options.every((option) => !option.deferred.includes('SL-2')));
+    return result.options.map((option) => [option.deferred, option.addedCost]);
+  };
+  assert.deepEqual(await check(14400), [[['SL-1'], 0], [[], 400]]);
+  assert.deepEqual(await check(7200), [[['SL-1'], 200], [[], 400]]);
+});
+
+test('release forecast never reads release data for a browse-only actor', async () => {
+  const context: ForgeContext = { accountId: 'user-2', moduleKey: 'sela-provider-page', extension: { type: 'jira:projectPage', project: { key: 'SL' } } };
+  const jira = fakeJira({ perms: ok({ permissions: {
+    BROWSE_PROJECTS: { havePermission: true }, ADMINISTER_PROJECTS: { havePermission: false },
+  } }) });
+  const result = await handleForecastRelease({ mode: 'live', versionId: '10100', requestedHours: 6,
+    spareHours: 2, extraHours: 4, hourlyRate: 100 }, context, { livePort: () => jira.port });
+  assert.equal(result.state, 'denied');
+  if (result.state === 'denied') assert.equal(result.reason, 'not_provider');
+  assert.deepEqual(jira.calls, ['project SL', 'perms SL']);
 });

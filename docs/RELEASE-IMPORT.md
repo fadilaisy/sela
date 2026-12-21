@@ -42,11 +42,11 @@ Files: `src/release/types.ts` (payload), `live.ts` (adapter), `sample.ts`,
 Run these on your machine. Development only, never `-e production`.
 
 ```
-npm install
+npm ci
 npm run check                 # typecheck + unit tests
-npm run build:ui              # builds static/provider and static/client (Zahran's UIs)
+npm run build:forge           # builds both UIs, emits JS, smoke-checks the manifest handler
 forge login                   # you, with your own account
-forge register                # first time only: writes the real app id into manifest.yml
+forge register                # NEW app only; otherwise use the existing registered app ID locally
 forge lint
 forge deploy -e development
 forge install -e development --site <test-site>.atlassian.net --product jira
@@ -108,3 +108,11 @@ blocks it before the app runs. To show the app's own denied state:
   leave the identity path open. Changing it means editing `isProvider()`.
   Suggest adding `role: 'provider'` entries for both operations to
   `ApiContract` / `OPERATION_ROLES`.
+
+## Judge path: live Jira release → compare trade-offs
+
+1. Use a dev or production installation from this exact candidate. In a small Jira project, make an unreleased version with 2–4 estimated issues and optionally one without an estimate. Assign them to the version.
+2. Open **Sela → Import release** as the project's provider and pick that version. The issue count and keys should match Jira.
+3. In **Can this change fit?**, try 6 hours required, 2 spare, up to 4 extra at $100/h. Compare the option to buy hours and keep the existing scope with the option to move eligible issues. Change a Jira remaining estimate, run the comparison again, and verify that the options change.
+4. This is a read-only, single-capacity-pool snapshot. It does not assert calendar fit, actual staffing, client approval, or Jira writeback. Unknown estimates and unresolved dependencies cannot count as savings.
+5. Rehearse again as a browse-only non-provider on a site where that role truly cannot administer the project. Record denial separately. Share the validated production install only after an external admin can install and open it; the browser-local Vercel demo is not an install link.

@@ -2,3 +2,4 @@ node_modules/
 .worktrees/
 dist/
 static/*/build/
+src/forge-build/

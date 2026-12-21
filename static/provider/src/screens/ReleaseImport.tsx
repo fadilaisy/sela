@@ -3,6 +3,7 @@
 // on the resolver; the server takes the project and account from the Forge
 // context and checks the provider role (N1) before any release data is read.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ReleaseReadiness } from './ReleaseReadiness.tsx';
 import type { DataMode } from '../../../../src/shared/types.ts';
 import type { Denied, Failed, ImportedIssue, ReleaseImportResult, ReleaseListResult } from '../../../../src/release/types.ts';
 import { Button, Card, Notice, PageFrame } from '../../../ui/primitives/index.ts';
@@ -202,6 +203,7 @@ export function ReleaseImport({ invoke, onBack, backLabel = 'Back to change requ
           </div>
         )}
 
+        {data && <ReleaseReadiness key={data.observedAt} data={data} invoke={invoke} />}
         {data && (
           <Card title={`Imported ${data.release.name}`} flush>
             <Notice tone="success">
