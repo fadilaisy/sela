@@ -1,5 +1,7 @@
 import type { Money as MoneyValue } from '../../../src/shared/types.ts';
 import { formatMoney } from '../format.ts';
+import { useCountUp } from '../motion.ts';
+import { countStep } from './CountUp.tsx';
 
 export interface MoneyProps {
   value: MoneyValue | null;
@@ -10,9 +12,17 @@ export interface MoneyProps {
   className?: string;
   /** Inside a sentence: Inter with tabular figures instead of IBM Plex Mono. */
   inline?: boolean;
+  /** Count to a new amount when it changes ($0 to $200 over 300ms) instead of swapping it. */
+  animate?: boolean;
 }
 
-export function Money({ value, hiddenLabel = 'Hidden', hiddenReason = 'Amount unknown', className, inline }: MoneyProps) {
+function AnimatedAmount({ value }: { value: MoneyValue }) {
+  const shown = useCountUp(value.minor);
+  // Whole-dollar targets count in whole dollars, so no cents flash by.
+  return <>{formatMoney({ currency: value.currency, minor: countStep(shown, value.minor, 100) })}</>;
+}
+
+export function Money({ value, hiddenLabel = 'Hidden', hiddenReason = 'Amount unknown', className, inline, animate }: MoneyProps) {
   if (value === null) {
     return (
       <span className={['sela-money--hidden', className].filter(Boolean).join(' ')} title={hiddenReason}>
@@ -21,5 +31,9 @@ export function Money({ value, hiddenLabel = 'Hidden', hiddenReason = 'Amount un
       </span>
     );
   }
-  return <span className={[inline ? 'sela-money--inline' : 'sela-money', className].filter(Boolean).join(' ')}>{formatMoney(value)}</span>;
+  return (
+    <span className={[inline ? 'sela-money--inline' : 'sela-money', className].filter(Boolean).join(' ')}>
+      {animate ? <AnimatedAmount value={value} /> : formatMoney(value)}
+    </span>
+  );
 }

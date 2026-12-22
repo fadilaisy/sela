@@ -1,13 +1,15 @@
 // P4: confirm the accepted option and apply it (P4), the stale state when Jira
 // changed after acceptance (P4Stale), and the execution result (PResult).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProviderRequestView } from '../../../../src/shared/api.ts';
 import type { IssueChange, OfferOption, OfferRevision } from '../../../../src/shared/types.ts';
 import { findMaterialChanges, type ConsentView, type MaterialChange } from '../../../../src/consent/index.ts';
 import { checkPlan } from '../../../../src/solver/solver.ts';
-import { currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
+import { clientLockedIssues, currentRevision, deferredIssues, issueName, solverInputFor } from '../../../ui/data/model.ts';
 import { dateInZone, formatDateTime, formatWeekdayDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Notice, Timeline, type TimelineItem } from '../../../ui/primitives/index.ts';
+import { useStepProgress, type ProgressState } from '../../../ui/motion.ts';
+import { Button, Card, CountUp, HoldToConfirm, Notice, Timeline, VerifiedHero, type TimelineItem } from '../../../ui/primitives/index.ts';
+import { moneyStat, verifiedSub } from '../../../ui/primitives/VerifiedHero.tsx';
 import { useProviderApp } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { breadcrumb, ErrorNotice, requestedName } from './common.tsx';
@@ -72,7 +74,7 @@ function gapNow(view: ProviderRequestView, rev: OfferRevision, option: OfferOpti
 function Check({ ok, title, detail }: { ok: boolean; title: string; detail: string }) {
   return (
     <div className={`sela-check ${ok ? 'is-ok' : 'is-bad'}`}>
-      <span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" />
+      <span className="sela-check__mark"><span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" /></span>
       <span className="sela-check__text">
         <span className="sela-check__title">{title}</span>
         <span className="sela-meta">{detail}</span>
@@ -80,6 +82,13 @@ function Check({ ok, title, detail }: { ok: boolean; title: string; detail: stri
     </div>
   );
 }
+
+/**
+ * Set when the provider confirms on this page, so the result that follows plays its
+ * check timeline in order (applying, checking, verified) instead of appearing done.
+ * A result opened later (a reload) shows its state at once.
+ */
+let playNextResult = false;
 
 function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption }) {
   const { view, client, sample, navigate, call, reload, busy, actionError, clearError } = useProviderApp();
@@ -101,6 +110,7 @@ function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption 
       await reload();
       return;
     }
+    playNextResult = true;
     await call('provider.applyChangeSet', { ...ids, operationId: `OP-${rev.revisionId}-${option.optionId}` });
     await reload();
   };
@@ -144,7 +154,22 @@ function ConfirmForm({ rev, option }: { rev: OfferRevision; option: OfferOption 
           </ol>
           <span className="sela-meta">If the release changes before you confirm, this offer goes stale and {name} is asked again.</span>
           <div className="sela-actions">
-            <Button variant="primary" onClick={confirm} disabled={!canConfirm}>Confirm and apply</Button>
+            {/* Irreversible: writes to Jira. Hold to confirm, or confirm in two steps. */}
+            <HoldToConfirm
+              onConfirm={confirm}
+              disabled={!canConfirm}
+              prompt={`Apply ${option.issueChanges.length} changes to Jira now? Sela can't undo them for you.`}
+              confirmLabel="Yes, apply to Jira"
+              disabledHint={
+                busy ? 'Working'
+                  : !unchanged ? 'The release changed since the offer'
+                  : !valid ? 'The offer has expired'
+                  : needsStaffing && !staffed ? `Tick "${listText(buy)} hours lined up" to confirm`
+                  : 'Not available yet'
+              }
+            >
+              Confirm and apply
+            </HoldToConfirm>
             <Button onClick={() => navigate('overview')}>Not now</Button>
           </div>
         </Card>
@@ -229,6 +254,32 @@ function Stale({ rev, option }: { rev: OfferRevision; option: OfferOption }) {
   );
 }
 
+/**
+ * Peak-end hero of a verified execution, from the real data: the requested feature,
+ * the release date (or the moved delivery), the protected features that stayed, the
+ * client price, how many features moved and how many issues read back.
+ */
+function ResultHero({ view, option, checked, total }: { view: ProviderRequestView; option: OfferOption | undefined; checked: number; total: number }) {
+  const ex = view.execution!;
+  const rev = view.revisions.find((r) => r.revisionId === ex.revisionId);
+  const deferred = new Set(option ? deferredIssues(view, option) : []);
+  const locked = [...(rev?.modelInputs.providerLocks ?? view.capacityPlan?.providerLocks ?? []), ...clientLockedIssues(view).keys()];
+  const kept = locked.filter((k) => !deferred.has(k)).map((k) => issueName(view, k));
+  const date = option?.deliveryDate ?? view.baseline.targetDate;
+  return (
+    <VerifiedHero
+      source={ex.mode === 'sample' ? 'Verified in sample' : 'Verified in Jira'}
+      headline={`${requestedName(view)} is in.`}
+      sub={verifiedSub(view.baseline.targetDate, date, kept)}
+      stats={[
+        moneyStat('charge', 'Extra charge', option?.customerPrice ?? null),
+        { key: 'deferred', label: option && option.deferredDeliverableIds.length === 1 ? 'Feature deferred' : 'Features deferred', value: option?.deferredDeliverableIds.length ?? null },
+        { key: 'verified', label: 'Issues verified', value: checked, format: (n) => `${n}/${total}` },
+      ]}
+    />
+  );
+}
+
 function Result() {
   const { view, sample, navigate } = useProviderApp();
   const ex = view.execution!;
@@ -240,16 +291,14 @@ function Result() {
   const total = ex.expectedChanges.length;
   const lastResult = new Map(ex.attempts.at(-1)?.results.map((r) => [r.issueKey, r]) ?? []);
   const name = view.request.clientDisplayName;
-  const verified = ex.state === 'Verified';
+  const verifiedNow = ex.state === 'Verified';
   const partial = ['Partial', 'Failed', 'Unknown', 'Reconciling'].includes(ex.state);
-  const title = verified ? `${label} is applied and checked` : partial ? `${label} is partly applied` : `Applying ${label}`;
-  const pill = verified ? 'sela-pill--success' : partial ? 'sela-pill--warning' : 'sela-pill--stage';
   const readAt = ex.observed.at(-1)?.readAt;
   const confirmedAt = view.consents.filter((c) => c.revisionId === ex.revisionId && c.action === 'confirm').at(-1)?.at;
   const firstWrite = ex.attempts[0]?.startedAt;
   const saved = new Set(ex.attempts.flatMap((a) => a.results.filter((r) => r.outcome === 'saved' || r.outcome === 'skipped_verified').map((r) => r.issueKey))).size;
   const applying = ex.state === 'Pending' || ex.state === 'Applying';
-  const steps: TimelineItem[] = [
+  const target: TimelineItem[] = [
     { key: 'confirm', title: 'You confirmed', time: confirmedAt ? formatDateTime(confirmedAt, tz) : undefined, state: 'done' },
     {
       key: 'apply',
@@ -263,27 +312,44 @@ function Result() {
       title: 'Checking against Jira',
       time: readAt ? formatDateTime(readAt, tz) : undefined,
       detail: `${checked} of ${total} read back and match`,
-      state: verified || checked === total ? 'done' : applying ? 'todo' : partial ? 'blocked' : 'current',
+      state: verifiedNow || checked === total ? 'done' : applying ? 'todo' : partial ? 'blocked' : 'current',
     },
     {
       key: 'verified',
       title: 'Verified',
-      detail: verified ? `${view.baseline.sourceRelease.name} now includes ${requestedName(view)}` : 'Only once every change is read back',
-      state: verified ? 'done' : 'todo',
+      detail: verifiedNow ? `${view.baseline.sourceRelease.name} now includes ${requestedName(view)}` : 'Only once every change is read back',
+      state: verifiedNow ? 'done' : 'todo',
     },
   ];
+  // Right after you confirm, the steps complete in order (applying, checking,
+  // verified); "applied and checked" shows only once the last step is reached.
+  const [from] = useState<ProgressState[] | null>(() => (playNextResult ? ['done', 'current', 'todo', 'todo'] : null));
+  useEffect(() => {
+    playNextResult = false;
+  }, []);
+  const shown = useStepProgress(target.map((s) => s.state as ProgressState), { from });
+  const steps = target.map((s, i) => ({ ...s, state: shown[i], detail: s.key === 'verified' && shown[i] !== 'done' ? 'Only once every change is read back' : s.detail }));
+  const settled = shown.every((s, i) => s === target[i].state);
+  const checking = !settled && target[2].state === 'done' && shown[2] !== 'done';
+  const verified = verifiedNow && settled;
+  const shownChecked = checking ? 0 : checked;
+  const title = verified ? `${label} is applied and checked` : partial ? `${label} is partly applied` : `Applying ${label}`;
+  const pill = verified ? 'sela-pill--success' : partial ? 'sela-pill--warning' : 'sela-pill--stage';
   return (
     <Page
       screen="confirm"
       breadcrumb={breadcrumb(view, requestedName(view))}
       title={title}
       status={<span className={`sela-pill ${pill}`}>{verified ? 'Done' : partial ? 'Needs you' : 'Applying'}</span>}
-      sub={readAt ? `Checked ${formatDateTime(readAt, tz)} · ${checked} of ${total} read back` : `${checked} of ${total} read back`}
+      sub={<>{readAt ? `Checked ${formatDateTime(readAt, tz)} · ` : null}<CountUp value={shownChecked} /> of {total} read back</>}
       sample={sample}
       onNavigate={navigate}
+      done={verified}
     >
+      {/* Peak-end: only once verified and the timeline has reached its last step. */}
+      {verified && <ResultHero view={view} option={option} checked={checked} total={total} />}
       <div className="sela-split">
-        <Card flush title="Changes in Jira" meta={`${checked} of ${total} checked`} className="sela-split__main">
+        <Card flush title="Changes in Jira" meta={<><CountUp value={shownChecked} /> of {total} checked</>} className="sela-split__main">
           <ul className="sela-rows">
             {ex.expectedChanges.map((c) => {
               const obs = ex.observed.find((o) => o.issueKey === c.issueKey);
@@ -295,8 +361,14 @@ function Result() {
                   <span className="sela-row__title sela-row__name">{issueName(view, c.issueKey)}</span>
                   <span className="sela-row__move">→ {releaseNames(view, c.to)}</span>
                   <span className="sela-row__status">
-                    <span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" />
-                    {ok ? 'Read back, matches' : obs?.matches === null ? 'Could not read back' : 'Not saved'}
+                    {checking && ok ? (
+                      <><span className="sela-dot sela-dot--stage" aria-hidden="true" />Saved, checking</>
+                    ) : (
+                      <>
+                        <span className={`sela-dot ${ok ? 'sela-dot--success' : 'sela-dot--warning'}`} aria-hidden="true" />
+                        {ok ? 'Read back, matches' : obs?.matches === null ? 'Could not read back' : 'Not saved'}
+                      </>
+                    )}
                   </span>
                   {!ok && res?.message && <span className="sela-meta sela-row__full">{res.message}</span>}
                 </li>
@@ -313,7 +385,7 @@ function Result() {
                 : 'Sela saves each change, then reads it back from Jira. Nothing counts as done until it is read back.'}
           </p>
           {/* Mobbin: Airbnb data request summary (received, preparing, ready as a vertical check timeline with timestamps) */}
-          <Timeline label="Apply progress" items={steps} />
+          <Timeline label="Apply progress" items={steps} className="sela-timeline--live" />
           {!ex.staffingConfirmed && <Notice title="Staffing not confirmed">Bought hours are still outstanding, so this is not verified yet.</Notice>}
           <Notice>
             {verified ? `${name} sees "${requestedName(view)} is in the ${view.baseline.sourceRelease.name} launch".` : `${name} still sees "Updating your plan".`}

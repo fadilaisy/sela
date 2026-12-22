@@ -8,7 +8,7 @@ import { clientLockedIssues, currentRevision, deferredIssues, deliverableForIssu
 import { OptionPlan, optionTags } from '../../../client/src/screens/OptionPlan.tsx';
 import { headline as clientHeadline } from '../../../client/src/text.ts';
 import { endOfDayIn, formatDateTime, formatMoney, formatShortDate, formatWeekdayDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice } from '../../../ui/primitives/index.ts';
+import { Button, Card, CrossFade, HoldToConfirm, Money, Notice } from '../../../ui/primitives/index.ts';
 import { useProviderApp, type PendingOffer } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { breadcrumb, ErrorNotice, requestedName, RequestStatePill, revisionStateText } from './common.tsx';
@@ -114,6 +114,7 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
   const [priceText, setPriceText] = useState(() => (cost ? String(cost.minor / 100) : ''));
   const priceId = useId();
   const priceMinor = parsePrice(priceText);
+  const priceProblem = priceText.trim() !== '' && priceMinor === null ? 'Enter an amount in dollars, like 250 or 1,250.50.' : null;
   const expiryProblem = expiryError(validUntil, today, view.baseline.targetDate);
   const open = currentRevision(view);
   const replaces = open && ['Published', 'Countered', 'Stale', 'Expired'].includes(open.state) ? open : null;
@@ -173,18 +174,23 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
                     inputMode="decimal"
                     autoComplete="off"
                     value={priceText}
-                    aria-invalid={priceText !== '' && priceMinor === null ? true : undefined}
+                    aria-invalid={priceProblem ? true : undefined}
                     aria-describedby={`${priceId}-hint`}
                     onChange={(e) => setPriceText(e.target.value)}
                   />
                 </div>
-                <span id={`${priceId}-hint`} className="sela-field__hint">
-                  {cost === null
-                    ? `Internal cost is hidden because a rate is missing. Set ${client}'s price from your own estimate.`
-                    : bought.length
-                      ? <>Your internal cost is <Money value={cost} inline /> for {listText(bought)} bought hours. {client} sees only this price.</>
-                      : <>No extra internal cost. {client} sees only this price.</>}
-                </span>
+                {/* Checked on every keystroke: neutral while valid, danger colour only on an error. */}
+                {priceProblem ? (
+                  <span id={`${priceId}-hint`} className="sela-field__error sela-appear">{priceProblem}</span>
+                ) : (
+                  <span id={`${priceId}-hint`} className="sela-field__hint">
+                    {cost === null
+                      ? `Internal cost is hidden because a rate is missing. Set ${client}'s price from your own estimate.`
+                      : bought.length
+                        ? <>Your internal cost is <Money value={cost} inline /> for {listText(bought)} bought hours. {client} sees only this price.</>
+                        : <>No extra internal cost. {client} sees only this price.</>}
+                  </span>
+                )}
               </div>
             </li>
             <li>
@@ -193,7 +199,9 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
           </ol>
           <div className="sela-total">
             <span className="sela-total__label">{client} pays on top of the fixed price</span>
-            <span className="sela-total__amount">{priceMinor === null ? 'Price not set' : formatMoney({ currency, minor: priceMinor })}</span>
+            <span className="sela-total__amount">
+              {priceMinor === null ? 'Price not set' : <Money value={{ currency, minor: priceMinor }} animate />}
+            </span>
           </div>
           <dl className="sela-quote-dates">
             <div><dt>Quote expires</dt><dd>{validUntil ? `${formatWeekdayDate(validUntil)}, end of day` : 'Not set'}</dd></div>
@@ -206,13 +214,18 @@ function PublishForm({ pending }: { pending: PendingOffer }) {
             </Notice>
           )}
           <div className="sela-actions sela-actions--stack">
-            <Button variant="primary" onClick={publish} disabled={priceMinor === null || !!expiryProblem || busy}>
+            {/* Outward: Maya sees it at once. Hold to publish, or confirm in two steps. */}
+            <HoldToConfirm
+              onConfirm={publish}
+              disabled={priceMinor === null || !!expiryProblem || busy}
+              prompt={`Publish ${pending.label} to ${client} now? She sees it in the portal right away.`}
+              confirmLabel={`Yes, publish to ${client}`}
+              doneHint="Publishing"
+              disabledHint={busy ? 'Working' : priceMinor === null ? 'Set a price to publish' : 'Fix the expiry to publish'}
+            >
               Publish to {client}
-            </Button>
+            </HoldToConfirm>
             <Button variant="quiet" onClick={() => navigate('whatif')}>Back to what-if</Button>
-            {(priceMinor === null || expiryProblem) && (
-              <span className="sela-meta">{priceMinor === null ? 'Set a price to publish' : 'Fix the expiry to publish'}</span>
-            )}
           </div>
         </Card>
       </div>
@@ -381,6 +394,19 @@ function Countered({ revision }: { revision: OfferRevision }) {
 }
 
 export function Offer() {
+  const { view, pending } = useProviderApp();
+  const rev = currentRevision(view);
+  const kind = pending && view.capacityPlan ? 'publish' : rev?.state === 'Published' ? 'waiting' : rev?.state === 'Countered' ? 'countered' : 'none';
+  // Publishing turns the form into "Offer sent"; Maya's counter turns that into
+  // "asked for a new offer". Each swap cross-fades in place.
+  return (
+    <CrossFade k={kind}>
+      <OfferBody />
+    </CrossFade>
+  );
+}
+
+function OfferBody() {
   const { view, pending, sample, navigate } = useProviderApp();
   const rev = currentRevision(view);
   if (pending && view.capacityPlan) return <PublishForm pending={pending} />;

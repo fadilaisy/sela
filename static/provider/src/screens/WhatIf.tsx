@@ -2,13 +2,14 @@
 // compare up to three alternatives, rewind to an earlier run. The forecast day
 // and the quote expiry are separate fields and never change each other.
 import type { ReactNode } from 'react';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { ProviderRequestView } from '../../../../src/shared/api.ts';
 import type { IsoDate } from '../../../../src/shared/types.ts';
 import type { Forecast, Plan } from '../../../../src/solver/types.ts';
 import { clientLockedIssues, issueName, moneyFromMajor } from '../../../ui/data/model.ts';
 import { formatLongDate, formatMoney, formatShortDate, formatWeekdayDate, listText } from '../../../ui/format.ts';
-import { Button, Card, LockIcon, Money, Notice, SegmentedControl, Toggle } from '../../../ui/primitives/index.ts';
+import { useFlip } from '../../../ui/motion.ts';
+import { Button, Card, CountUp, LockIcon, Money, Notice, SegmentedControl, Toggle } from '../../../ui/primitives/index.ts';
 import { useProviderApp } from '../App.tsx';
 import { Page } from '../shell.tsx';
 import { runWhatIf, sameInputs, type DayRun, type WhatIfEntry, type WhatIfInputs } from '../whatif/engine.ts';
@@ -137,7 +138,7 @@ function Timeline({ entry, onDate }: { entry: WhatIfEntry; onDate: (d: IsoDate) 
     </div>
   );
   return (
-    <Card title="Release timeline" controls={dayControl}>
+    <Card title="Release timeline" controls={dayControl} data-flip-key="timeline">
       <span className="sela-meta">
         {sample ? 'Sample data · a forecast, nothing changes in Jira until the client accepts and you confirm' : 'A forecast. Nothing changes in Jira until the client accepts and you confirm'}
       </span>
@@ -211,18 +212,62 @@ function Timeline({ entry, onDate }: { entry: WhatIfEntry; onDate: (d: IsoDate) 
   );
 }
 
+/** "8 / 2 h" with each figure counting to its new value. */
+function SkillHours({ values }: { values: number[] }) {
+  return (
+    <>
+      {values.map((v, i) => (
+        <span key={i}>{i > 0 && ' / '}<CountUp value={v} /></span>
+      ))} h
+    </>
+  );
+}
+
+/**
+ * Row keys for the ranked options. A plan that is still offered keeps its row (it
+ * slides to its new rank); a new plan takes over the row at its rank when that
+ * row's plan is gone, so "Option A" counts from $0 to $200 instead of swapping.
+ */
+export function stableKeys(prev: { sig: string; key: string }[], sigs: string[], fresh: () => string): { sig: string; key: string }[] {
+  const bySig = new Map(prev.map((p) => [p.sig, p.key]));
+  const used = new Set<string>();
+  const out = sigs.map((sig) => {
+    const key = bySig.get(sig);
+    if (key) used.add(key);
+    return { sig, key };
+  });
+  const stillOffered = new Set(sigs);
+  return out.map((o, i) => {
+    if (o.key) return o as { sig: string; key: string };
+    const slot = prev[i];
+    const key = slot && !used.has(slot.key) && !stillOffered.has(slot.sig) ? slot.key : fresh();
+    used.add(key);
+    return { sig: o.sig, key };
+  });
+}
+
 function Compare({ entry, onSelect }: { entry: WhatIfEntry; onSelect: (i: number) => void }) {
   const { view } = useProviderApp();
+  const rows = useRef<HTMLDivElement>(null);
+  const keys = useRef<{ day: unknown; list: { sig: string; key: string }[]; n: number }>({ day: null, list: [], n: 0 });
+  // Options slide to their new place when the solver re-runs; new ones fade in, dropped ones fade out.
+  useFlip(rows, entry);
   const day = entry.result.day;
   const plan = view.capacityPlan;
+  if (day && keys.current.day !== day) {
+    const k = keys.current;
+    k.list = stableKeys(k.list, day.alternatives.map((p) => p.deferred.join() || 'none'), () => `option-${k.n++}`);
+    k.day = day;
+  }
+  const rowKey = (i: number) => keys.current.list[i]?.key ?? `option-at-${i}`;
   if (!day || !plan || !day.alternatives.length) return null;
   const currency = plan.currency;
   const title = day.date ? `Compare options for ${formatWeekdayDate(day.date)}` : 'Compare options for today';
   const skills = plan.skills.join(' / ');
   // Mobbin: Vercel usage (breakdown table: coloured dot, label, right-aligned figures)
   return (
-    <Card flush title={title} meta={`${day.alternatives.length} of up to 3 · internal cost, not the client's price`}>
-      <div className="sela-breakdown">
+    <Card flush title={title} meta={`${day.alternatives.length} of up to 3 · internal cost, not the client's price`} data-flip-key="compare">
+      <div className="sela-breakdown sela-flip" ref={rows}>
         <div className="sela-breakdown__row sela-breakdown__row--head" aria-hidden="true">
           <span>Option</span>
           <span>Moves to {view.baseline.laterRelease.name}</span>
@@ -234,7 +279,7 @@ function Compare({ entry, onSelect }: { entry: WhatIfEntry; onSelect: (i: number
           const on = i === entry.selected;
           const moved = p.deferred.map((k) => issueName(view, k));
           return (
-            <button key={p.deferred.join()} type="button" className="sela-breakdown__row sela-option-row" aria-pressed={on} onClick={() => onSelect(i)}>
+            <button key={rowKey(i)} data-flip-key={rowKey(i)} type="button" className="sela-breakdown__row sela-option-row" aria-pressed={on} onClick={() => onSelect(i)}>
               <span className="sela-option-row__name">
                 <span className={`sela-dot ${on ? 'sela-dot--stage' : 'sela-dot--hollow'}`} aria-hidden="true" />
                 <span className="sela-choice__name">
@@ -251,14 +296,14 @@ function Compare({ entry, onSelect }: { entry: WhatIfEntry; onSelect: (i: number
               </span>
               <span className="sela-num sela-num-col">
                 <span className="sela-mobile-label">Freed {skills}: </span>
-                {plan.skills.map((s) => p.recovered[s]).join(' / ')} h
+                <SkillHours values={plan.skills.map((s) => p.recovered[s])} />
               </span>
               <span className="sela-num sela-num-col">
                 <span className="sela-mobile-label">To buy {skills}: </span>
-                {plan.skills.map((s) => p.shortfall[s]).join(' / ')} h
+                <SkillHours values={plan.skills.map((s) => p.shortfall[s])} />
               </span>
               <span className="sela-num-col">
-                <Money value={moneyFromMajor(p.addedCost, currency)} hiddenReason="A rate is missing" className="sela-choice__cost" />
+                <Money value={moneyFromMajor(p.addedCost, currency)} hiddenReason="A rate is missing" className="sela-choice__cost" animate />
               </span>
             </button>
           );
@@ -366,8 +411,8 @@ function HoursCheck({ entry }: { entry: WhatIfEntry }) {
           <div className="sela-gauge__head">
             <span className="sela-gauge__skill">{r.s}</span>
             <span className="sela-gauge__figures">
-              <span className="sela-num">{r.total} of {r.need} h</span>
-              <span className="sela-gauge__pct sela-num">{r.need ? Math.round((Math.min(r.total, r.need) / r.need) * 100) : 100}%</span>
+              <span className="sela-num"><CountUp value={r.total} /> of {r.need} h</span>
+              <span className="sela-gauge__pct sela-num"><CountUp value={r.need ? Math.round((Math.min(r.total, r.need) / r.need) * 100) : 100} />%</span>
             </span>
           </div>
           <div className="sela-gauge__track" aria-hidden="true">
@@ -417,14 +462,16 @@ function runLabel(view: ProviderRequestView, e: WhatIfEntry): { label: string; n
 
 function History({ onRewind }: { onRewind: () => void }) {
   const { view, whatIf } = useProviderApp();
+  const list = useRef<HTMLOListElement>(null);
+  useFlip(list, whatIf.current);
   const runs = [...whatIf.past, whatIf.current].reverse();
   return (
     <Card title="Results history" meta={whatIf.past.length ? `${whatIf.past.length} earlier` : undefined}>
-      <ol className="sela-history" aria-label="What-if runs, newest first">
+      <ol ref={list} className="sela-history sela-flip" aria-label="What-if runs, newest first">
         {runs.map((e, i) => {
           const { label, note } = runLabel(view, e);
           return (
-            <li key={e.run} aria-current={i === 0 ? 'true' : undefined}>
+            <li key={e.run} data-flip-key={e.run} aria-current={i === 0 ? 'true' : undefined}>
               <span className="sela-history__text">
                 <span className="sela-history__label">{label}</span>
                 <span className="sela-meta">{note}</span>
@@ -444,6 +491,9 @@ export function WhatIf() {
   const entry = whatIf.current;
   const { timeline: tl, day, error } = entry.result;
   const selected = day?.alternatives[entry.selected] ?? null;
+  const sections = useRef<HTMLDivElement>(null);
+  // Cards below a list that grew or shrank slide to their new place.
+  useFlip(sections, entry);
 
   const rerun = (inputs: WhatIfInputs) => {
     if (sameInputs(inputs, entry.inputs)) return;
@@ -481,17 +531,17 @@ export function WhatIf() {
         </section>
       )}
       {view.capacityPlan && (
-        <>
+        <div ref={sections} className="sela-stack sela-flip">
           <Timeline entry={entry} onDate={onDate} />
           <Compare entry={entry} onSelect={(index) => dispatchWhatIf({ type: 'select', index })} />
-          <div className="sela-split">
+          <div className="sela-split" data-flip-key="split">
             <Scope entry={entry} onLock={onLock} />
             <div className="sela-split__side sela-stack">
               <HoursCheck entry={entry} />
               <History onRewind={onRewind} />
             </div>
           </div>
-        </>
+        </div>
       )}
       {/* Mobbin: Origin forecast scenario ("Save or discard 1 change" bar, then a review step before committing) */}
       <div className="sela-changebar">

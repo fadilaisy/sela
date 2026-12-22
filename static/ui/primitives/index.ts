@@ -1,10 +1,15 @@
 export { Button, type ButtonProps, type ButtonVariant } from './Button.tsx';
 export { Card, type CardProps } from './Card.tsx';
 export { Stepper, type Step } from './Stepper.tsx';
+export { StageIcon, type StageIconName } from './StageIcons.tsx';
+export { VerifiedHero, type HeroStat, type VerifiedHeroProps } from './VerifiedHero.tsx';
 export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from './SegmentedControl.tsx';
 export { Toggle, LockIcon, type ToggleProps } from './Toggle.tsx';
 export { Notice, type NoticeProps, type NoticeTone } from './Notice.tsx';
 export { Money, type MoneyProps } from './Money.tsx';
+export { CountUp, type CountUpProps } from './CountUp.tsx';
+export { HoldToConfirm, type HoldToConfirmProps } from './HoldToConfirm.tsx';
+export { CrossFade, type CrossFadeProps } from './CrossFade.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export { PageFrame, SampleBadge, SampleReset, SampleResetContext, type PageFrameProps, type StageName } from './Page.tsx';
 export { RadioCards, type RadioCardOption, type RadioCardsProps } from './RadioCards.tsx';

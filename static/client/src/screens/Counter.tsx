@@ -21,16 +21,21 @@ export function CounterScreen() {
   const [laterDate, setLaterDate] = useState('');
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const dateHintId = useId();
+  const noteHintId = useId();
+  const dateId = useId();
+  const noteId = useId();
   const release = view.lastAgreed.releaseName;
   const target = view.lastAgreed.targetDate;
   const kept = view.lastAgreed.milestones.filter((m) => protectedIds.has(m.deliverableId));
   const option = view.offer?.options.find((o) => o.optionId === selectedOptionId) ?? view.offer?.options[0];
+  const dateProblem = pref === 'date' && laterDate && laterDate <= target ? `Pick a date after ${formatShortDate(target)}, or leave it empty.` : null;
 
   const submit = async () => {
     setFormError(null);
     app.setError(null);
-    if (pref === 'date' && laterDate && laterDate <= target) {
-      setFormError(`Pick a date after ${formatShortDate(target)}, or leave it empty.`);
+    if (dateProblem) {
+      setFormError(dateProblem);
       return;
     }
     app.setBusy(true);
@@ -137,30 +142,47 @@ export function CounterScreen() {
                   ]}
                 />
                 {pref === 'date' && (
-                  <label className="sela-field">
-                    <span className="sela-field__label">Latest delivery date that works (optional)</span>
+                  <div className="sela-field">
+                    <label htmlFor={dateId} className="sela-field__label">Latest delivery date that works (optional)</label>
                     <input
+                      id={dateId}
                       type="date"
                       className="sela-input"
                       min={target}
                       value={laterDate}
+                      aria-invalid={dateProblem ? true : undefined}
+                      aria-describedby={dateHintId}
                       onChange={(e) => setLaterDate(e.target.value)}
                     />
-                  </label>
+                    {/* Checked as you pick: neutral when fine, danger colour only on an error. */}
+                    <span id={dateHintId} className={dateProblem ? 'sela-field__error sela-appear' : 'sela-field__hint'}>
+                      {dateProblem ?? `Any day after ${formatShortDate(target)}, or leave it empty.`}
+                    </span>
+                  </div>
                 )}
               </div>
             </li>
             <li>
-              <label className="sela-field">
-                <span className="sela-field__label">Note for your provider</span>
+              <div className="sela-field">
+                <label htmlFor={noteId} className="sela-field__label">Note for your provider</label>
                 <textarea
+                  id={noteId}
                   className="sela-textarea"
                   rows={3}
                   value={message}
+                  aria-describedby={noteHintId}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="For example: our support team uses Saved filters every day, so it needs to ship with the launch."
                 />
-              </label>
+                {/* Live as you type: whether your provider has something to go on yet. */}
+                <span id={noteHintId} className="sela-field__hint" aria-live="polite">
+                  {message.trim()
+                    ? `${message.trim().length} characters. Your provider reads this with your choices.`
+                    : kept.length || (pref === 'date' && laterDate)
+                      ? 'Optional. Your choices above already tell your provider what to change.'
+                      : 'Write a note, pick a later date or protect a feature, so your provider knows what to change.'}
+                </span>
+              </div>
             </li>
           </ol>
           {formError && <p role="alert" className="sela-field__error">{formError}</p>}
