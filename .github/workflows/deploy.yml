@@ -1,0 +1,45 @@
+name: Deploy (manual)
+
+# Manual only. Needs repository secrets FORGE_EMAIL and FORGE_API_TOKEN
+# (an Atlassian API token of an app contributor). Nothing is deployed on push.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Forge environment
+        type: choice
+        options: [development, staging, production]
+        default: development
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Forge lint
+        run: npx --yes @forge/cli@14.2.0 lint
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          FORGE_DISABLE_ANALYTICS: 'true'
+      - name: Forge deploy
+        run: npx --yes @forge/cli@14.2.0 deploy -e "${{ inputs.environment }}" --non-interactive
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          FORGE_DISABLE_ANALYTICS: 'true'

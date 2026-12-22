@@ -18,7 +18,7 @@ export function conflicts(option: ClientOption, protectedIds: Set<string>): stri
 }
 
 export function CompareScreen() {
-  const { view, block, sample, navigate, busy, selectedOptionId, selectOption, protectedIds, toggleProtected } = useClientApp();
+  const { view, block, sample, navigate, busy, selectedOptionId, selectOption, protectedIds, toggleProtected, protectSaved } = useClientApp();
   const reachable = useReachable();
   const headingId = useId();
   const reasonId = useId();
@@ -87,7 +87,8 @@ export function CompareScreen() {
                 </div>
               ))}
               {view.lastAgreed.milestones.map((m) => {
-                const fixed = requestLocks.has(m.deliverableId);
+                // In the shared sample Protect itself saves request locks, so they stay switchable.
+                const fixed = requestLocks.has(m.deliverableId) && !protectSaved;
                 const on = protectedIds.has(m.deliverableId);
                 const goes = moved.has(m.deliverableId);
                 return (

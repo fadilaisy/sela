@@ -16,6 +16,10 @@ export interface BridgeClientOptions {
   requestId: string | null;
   /** Injected for tests; defaults to @forge/bridge invoke, loaded on first use. */
   invoke?: BridgeInvoke;
+  /** Change-feed operation for live sync; omitted means no polling. */
+  seqOp?: 'provider.getSeq' | 'client.getSeq';
+  /** Poll interval in ms (default 8000). */
+  pollMs?: number;
 }
 
 export function createBridgeClient(opts: BridgeClientOptions): SelaClient {
@@ -37,5 +41,32 @@ export function createBridgeClient(opts: BridgeClientOptions): SelaClient {
       if (!isApiResult(result)) throw new Error(`Sela resolver returned an unexpected response for ${op}`);
       return result as ApiResult<UiOperationOutput<K>>;
     },
+    ...(opts.seqOp && opts.requestId
+      ? {
+          // Storage is the source of truth; this only asks whether it moved since the last look.
+          subscribe(listener: () => void) {
+            let last: number | null = null;
+            let stopped = false;
+            const tick = async () => {
+              if (stopped || (typeof document !== 'undefined' && document.hidden)) return;
+              try {
+                const call = await load();
+                const r = (await call(opts.seqOp!, { requestId: opts.requestId })) as ApiResult<{ seq: number }>;
+                if (!r.ok) return;
+                if (last !== null && r.data.seq !== last) listener();
+                last = r.data.seq;
+              } catch {
+                // Offline or a transient error: try again on the next tick.
+              }
+            };
+            void tick();
+            const timer = setInterval(() => void tick(), opts.pollMs ?? 8000);
+            return () => {
+              stopped = true;
+              clearInterval(timer);
+            };
+          },
+        }
+      : {}),
   };
 }

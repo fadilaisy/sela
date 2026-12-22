@@ -2,7 +2,7 @@
 // (breadcrumb, ink title, status), the sample badge and the numbered stage
 // stepper (PILOT). Each app passes its own steps and the current stage.
 import type { ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { Stepper, type Step } from './Stepper.tsx';
 
 export type StageName = 'request' | 'whatif' | 'offer' | 'confirm';
@@ -36,6 +36,22 @@ export function SampleBadge() {
   );
 }
 
+/**
+ * Resets the shared sample (SCRUM-92). Pages show a "Reset sample" control next to the
+ * sample badge only when a value is provided, which the apps do for the shared sample.
+ */
+export const SampleResetContext = createContext<(() => void) | null>(null);
+
+export function SampleReset() {
+  const reset = useContext(SampleResetContext);
+  if (!reset) return null;
+  return (
+    <button type="button" className="sela-badge sela-badge--action" onClick={reset} title="Start the sample again in every tab">
+      Reset sample
+    </button>
+  );
+}
+
 export function PageFrame({ stage, breadcrumb, title, status, sub, actions, sample, steps, busy, focusTitle, children }: PageFrameProps) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -50,6 +66,7 @@ export function PageFrame({ stage, breadcrumb, title, status, sub, actions, samp
               <div className="sela-header__crumb">
                 <span>{breadcrumb}</span>
                 {sample && <SampleBadge />}
+                {sample && <SampleReset />}
               </div>
               <div className="sela-header__title">
                 <h1 ref={h1} tabIndex={focusTitle ? -1 : undefined}>{title}</h1>

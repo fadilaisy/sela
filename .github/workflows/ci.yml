@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Backend typecheck + node:test, UI typecheck + Vitest.
+      - run: npm run check
+      # Backend bundle (src/generated) and both Custom UI builds.
+      - run: npm run build
+      # Forge lint requires Atlassian authentication. Never make credentials
+      # available to pull-request code. The protected manual deploy workflow
+      # performs authenticated Forge lint before deploying.
+      - name: Forge lint status
+        run: echo "Authenticated Forge lint runs in the manual deploy workflow."

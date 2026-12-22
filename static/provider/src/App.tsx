@@ -17,6 +17,7 @@ import { WhatIf } from './screens/WhatIf.tsx';
 import { Offer } from './screens/Offer.tsx';
 import { Confirm } from './screens/Confirm.tsx';
 import { LoadingScreen } from './screens/Loading.tsx';
+import { ReleaseImport, type ImportInvoke } from './screens/ReleaseImport.tsx';
 
 /** The alternative the provider chose in P2, carried to P3 for pricing. */
 export interface PendingOffer {
@@ -57,6 +58,8 @@ export interface ProviderApp {
   setValidUntil: (d: IsoDate | null) => void;
   pending: PendingOffer | null;
   setPending: (p: PendingOffer | null) => void;
+  /** Opens the release import (SCRUM-91); null outside Forge, where there is no resolver. */
+  openImport: (() => void) | null;
 }
 
 const Ctx = createContext<ProviderApp | null>(null);
@@ -83,13 +86,19 @@ function defaultExpiry(view: ProviderRequestView, today: IsoDate): IsoDate {
   return next > view.baseline.targetDate ? view.baseline.targetDate : next;
 }
 
+export type BootstrapFailure = Extract<Load, { status: 'denied' | 'error' }>;
+
 export interface AppProps {
   client: SelaClient;
   /** First screen; defaults from the request state. Tests use it to open P2 directly. */
   initialScreen?: Screen;
+  /** Resolver call for the release import. Omitted outside Forge, which hides the import. */
+  importInvoke?: ImportInvoke;
+  /** A failed live request discovery is not an empty workspace or a fake request. */
+  bootstrapFailure?: BootstrapFailure;
 }
 
-export function App({ client: initialClient, initialScreen }: AppProps) {
+export function App({ client: initialClient, initialScreen, importInvoke, bootstrapFailure }: AppProps) {
   const [client, setClient] = useState(initialClient);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [screen, setScreen] = useState<Screen | null>(initialScreen ?? null);
@@ -98,10 +107,12 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   const [pending, setPending] = useState<PendingOffer | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const openImport = useMemo(() => (importInvoke ? () => setImporting(true) : null), [importInvoke]);
   const [shownStatus, setShownStatus] = useState<Load['status']>('loading');
   const [leaving, setLeaving] = useState<Load['status'] | null>(null);
   const lastError = useRef('');
-  if (load.status === 'error') lastError.current = load.message;
+  if (load.status === 'error' || load.status === 'denied') lastError.current = load.message;
   if (shownStatus !== load.status) {
     // Derived during render so the old state never unmounts before its fade. Any
     // state but the workspace itself fades out (skeleton, empty, denied, error).
@@ -118,7 +129,7 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
 
   const reload = useCallback(async (): Promise<ProviderRequestView | null> => {
     if (!requestId) {
-      setLoad({ status: 'empty' });
+      setLoad(bootstrapFailure ?? { status: 'empty' });
       return null;
     }
     const seq = ++loadSeq.current;
@@ -141,12 +152,24 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
     setWhatIf((w) => w ?? initWhatIf(view, today));
     setValidUntil((v) => v ?? defaultExpiry(view, today));
     return view;
-  }, [client, requestId]);
+  }, [client, requestId, bootstrapFailure]);
 
   useEffect(() => {
     setLoad({ status: 'loading' });
     void reload();
   }, [reload]);
+
+  // Shared sample (SCRUM-92): read again when the client portal in another tab changes it.
+  useEffect(
+    () =>
+      client.sample?.subscribe?.((kind) => {
+        if (kind === 'change') void reload();
+      }),
+    [client, reload],
+  );
+
+  // Live: read again when the client changed the request from another account or device.
+  useEffect(() => client.subscribe?.(() => void reload()), [client, reload]);
 
   const view = load.status === 'ready' ? load.view : null;
   const today = view ? dateInZone(client.now(), view.baseline.timeZone) : null;
@@ -196,15 +219,31 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
       setValidUntil,
       pending,
       setPending,
+      openImport,
     };
-  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
+  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending, openImport]);
 
   const sample = client.mode === 'sample';
+  if (importing && importInvoke) {
+    return (
+      <ReleaseImport
+        invoke={importInvoke}
+        onBack={() => setImporting(false)}
+        backLabel={load.status === 'ready' ? 'Back to change requests' : 'Back'}
+      />
+    );
+  }
   const stateScreen = (status: Load['status'], message: string): ReactNode => {
     if (status === 'loading') return <LoadingScreen sample={sample} />;
-    if (status === 'empty') return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
-    if (status === 'denied') return <DeniedState sample={sample} />;
-    return <LoadError sample={sample} message={message} onRetry={() => void reload()} />;
+    if (status === 'empty') {
+      return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} onImport={openImport} />;
+    }
+    const retry = () => {
+      if (bootstrapFailure) window.location.reload();
+      else void reload();
+    };
+    if (status === 'denied') return <DeniedState sample={sample} message={message} onImport={openImport} onRetry={retry} />;
+    return <LoadError sample={sample} message={message} onRetry={retry} />;
   };
   let body: ReactNode;
   if (load.status === 'ready' && app) {
@@ -217,7 +256,7 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
       </Ctx.Provider>
     );
   } else {
-    body = stateScreen(load.status, load.status === 'error' ? load.message : 'Loading');
+    body = stateScreen(load.status, load.status === 'error' || load.status === 'denied' ? load.message : 'Loading');
   }
   // One state to the next (skeleton to content, empty to sample data, error to a
   // retry): the old state stays on top for one fade while the new one fades in

@@ -11,6 +11,6 @@ export { CountUp, type CountUpProps } from './CountUp.tsx';
 export { HoldToConfirm, type HoldToConfirmProps } from './HoldToConfirm.tsx';
 export { CrossFade, type CrossFadeProps } from './CrossFade.tsx';
 export { Skeleton } from './Skeleton.tsx';
-export { PageFrame, SampleBadge, type PageFrameProps, type StageName } from './Page.tsx';
+export { PageFrame, SampleBadge, SampleReset, SampleResetContext, type PageFrameProps, type StageName } from './Page.tsx';
 export { RadioCards, type RadioCardOption, type RadioCardsProps } from './RadioCards.tsx';
 export { Timeline, type TimelineItem, type TimelineProps, type TimelineState } from './Timeline.tsx';
