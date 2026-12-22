@@ -81,7 +81,7 @@ export function ClientPage({
 }: ClientPageProps) {
   return (
     <PageFrame
-      stage={stage}
+      stage={done ? 'done' : stage}
       breadcrumb={breadcrumb}
       title={title}
       status={status}

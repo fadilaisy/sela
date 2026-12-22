@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Stepper, type Step } from './Stepper.tsx';
 
-export type StageName = 'request' | 'whatif' | 'offer' | 'confirm';
+export type StageName = 'request' | 'whatif' | 'offer' | 'confirm' | 'done';
 
 export interface PageFrameProps {
   /** Sets --stage-* for the stepper number, selected choices and the focus ring. */
