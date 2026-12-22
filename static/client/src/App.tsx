@@ -143,6 +143,9 @@ export function App({ portal, initialScreen }: AppProps) {
     [portal, reload],
   );
 
+  // Live: read again when the provider changed the request from another account or device.
+  useEffect(() => portal.subscribe?.(() => void reload()), [portal, reload]);
+
   const view = load.status === 'ready' ? load.view : null;
   // A newer offer replaces the one the server called out of date.
   const liveStale = staleOffer && (!view?.offer || view.offer.revisionId === staleOffer.revisionId) ? staleOffer : null;

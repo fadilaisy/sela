@@ -19,6 +19,8 @@ export default defineConfig({
     emptyOutDir: true,
     // Forge CSP: everything local, no inline module preload polyfill needed.
     modulePreload: { polyfill: false },
+    // main.tsx awaits the live request lookup at the top level.
+    target: 'es2022',
   },
   server: {
     fs: { allow: [here('../..')] },

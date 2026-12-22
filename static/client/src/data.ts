@@ -50,5 +50,5 @@ export async function createPortalForPage(
     const s = params.get('scenario') as SampleScenario | null;
     return createSampleClient(pageSampleOptions(params, s && CLIENT_SCENARIOS.includes(s) ? s : 'atlas', today));
   }
-  return createBridgeClient({ requestId: await portalRequestId(params) });
+  return createBridgeClient({ requestId: await portalRequestId(params), seqOp: 'client.getSeq' });
 }

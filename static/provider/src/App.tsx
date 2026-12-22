@@ -164,6 +164,9 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
     [client, reload],
   );
 
+  // Live: read again when the client changed the request from another account or device.
+  useEffect(() => client.subscribe?.(() => void reload()), [client, reload]);
+
   const view = load.status === 'ready' ? load.view : null;
   const today = view ? dateInZone(client.now(), view.baseline.timeZone) : null;
 

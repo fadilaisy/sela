@@ -2,3 +2,7 @@ node_modules/
 .worktrees/
 dist/
 static/*/build/
+
+# Backend bundle, built by npm run build:backend before forge deploy
+src/generated/
+scripts/seed-demo-site.log

@@ -75,6 +75,8 @@ export interface ClientPortal {
   now(): IsoDateTime;
   invoke<K extends ClientOperationName>(op: K, input: UiOperationInput<K>): Promise<ApiResult<UiOperationOutput<K>>>;
   readonly sample?: SampleControls;
+  /** Live only: called when the stored request changed (another account, browser or device). */
+  subscribe?(listener: () => void): () => void;
 }
 
 /** Typed access to the Sela resolver, or to the in-memory sample. */
@@ -87,6 +89,8 @@ export interface SelaClient {
   invoke<K extends UiOperationName>(op: K, input: UiOperationInput<K>): Promise<ApiResult<UiOperationOutput<K>>>;
   /** Present on the sample client only: stand-ins for the other party and for Jira edits. */
   readonly sample?: SampleControls;
+  /** Live only: called when the stored request changed (another account, browser or device). */
+  subscribe?(listener: () => void): () => void;
 }
 
 export interface SampleControls {
