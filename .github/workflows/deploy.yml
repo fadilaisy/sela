@@ -44,7 +44,7 @@ jobs:
           FORGE_DISABLE_ANALYTICS: 'true'
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/forgecli/node_modules/.bin/forge" register "Sela Marketplace" --developer-space-id e2b9186f-49c0-486b-bcd7-491a6f12b187 --non-interactive
+          "$RUNNER_TEMP/forgecli/node_modules/.bin/forge" register "Sela Marketplace" --developer-space-id e2b9186f-49c0-486b-bcd7-491a6f12b187 --non-interactive --accept-terms
           appid="$(awk '/^  id: ari:cloud:ecosystem::app\// {print $2}' manifest.yml)"
           [[ "$appid" =~ ^ari:cloud:ecosystem::app/[a-f0-9-]{36}$ ]]
           [[ "$appid" != "ari:cloud:ecosystem::app/5d89b4f4-3ab4-4d33-ac4c-29e55fea6a14" ]]
