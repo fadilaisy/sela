@@ -36,5 +36,6 @@ permissions:
     # Forge-hosted storage for requests, offers, consents and audit.
     - storage:app
 app:
+  id: ari:cloud:ecosystem::app/83f0ac79-a3e5-421e-bebf-7d5ce785b325
   runtime:
     name: nodejs22.x
