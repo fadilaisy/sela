@@ -10,6 +10,7 @@ import { kvs } from '@forge/kvs';
 import { handleImportRelease, handleListReleases, type ForgeContext } from './release/handlers.ts';
 import type { JiraReadPort, JiraResponse } from './release/types.ts';
 import { createEngine, type CallerContext } from './live/engine.ts';
+import { guardOperation } from './live/guard.ts';
 import type { JiraAppReads, JiraUserCalls } from './live/jira.ts';
 import { createStore, type KvPort } from './live/store.ts';
 
@@ -144,15 +145,9 @@ function callerFrom(context: unknown): CallerContext {
 }
 
 for (const op of engine.operations) {
-  resolver.define(op, async ({ payload, context }: { payload: unknown; context: unknown }) => {
-    try {
-      return await engine.handle(op, payload, callerFrom(context));
-    } catch (e) {
-      // Logged without payloads or tokens; the caller sees a generic failure.
-      console.error(`sela ${op} failed: ${(e as Error).message}`);
-      return { ok: false, error: { code: 'VALIDATION', message: 'Sela could not complete this action. Try again.' } };
-    }
-  });
+  resolver.define(op, ({ payload, context }: { payload: unknown; context: unknown }) =>
+    guardOperation(op, () => engine.handle(op, payload, callerFrom(context))),
+  );
 }
 
 export const handler = resolver.getDefinitions();
