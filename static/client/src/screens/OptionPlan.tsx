@@ -63,7 +63,7 @@ export function OptionPlan({ view, offer, option, protectedIds, tags = [] }: Opt
         {tags.map((t) => <span key={t} className="sela-plan-card__tag">{t}</span>)}
       </span>
       <span className="sela-plan-card__price">
-        <Money value={option.customerPrice} className="sela-plan-card__amount" />
+        <Money value={option.customerPrice} className="sela-plan-card__amount" animate />
         <span className="sela-meta">added to your fixed price</span>
       </span>
       <span className="sela-choice__line">

@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useRef } from 'react';
+import { useFlip, useSlidingIndicator } from '../motion.ts';
 
 export interface RadioCardOption<V extends string> {
   value: V;
@@ -23,16 +24,24 @@ export interface RadioCardsProps<V extends string> {
    * separate button, so the group keeps one tab stop. Without it a small mark is shown.
    */
   selectLabel?: string;
+  /** When this changes (a new offer), cards slide from where they were (FLIP); new ones fade in. */
+  flipTrigger?: unknown;
 }
 
 /**
  * Selectable cards with radio-group semantics (WAI-ARIA APG): one tab stop, arrow
  * keys move and select, Home/End jump to the ends, Space selects. Selected = tint
- * plus a 2px darker stage border and a "Selected" mark (PILOT).
+ * plus a 2px darker stage border and a "Selected" mark (PILOT), drawn by one raised
+ * element that slides between cards instead of jumping.
  */
-export function RadioCards<V extends string>({ labelledBy, options, value, onChange, className, selectLabel }: RadioCardsProps<V>) {
+export function RadioCards<V extends string>({ labelledBy, options, value, onChange, className, selectLabel, flipTrigger }: RadioCardsProps<V>) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const selected = options.findIndex((o) => o.value === value);
+  const group = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+  // The selected tint and border are one raised element that slides to the new card.
+  const sliding = useSlidingIndicator(group, mark, () => (selected >= 0 ? refs.current[selected] ?? null : null), value);
+  useFlip(group, flipTrigger ?? null);
   const tabStop = selected >= 0 ? selected : 0;
 
   const move = (to: number) => {
@@ -60,10 +69,18 @@ export function RadioCards<V extends string>({ labelledBy, options, value, onCha
   };
 
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={['sela-radio-cards', className].filter(Boolean).join(' ')}>
+    <div
+      ref={group}
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      className={['sela-radio-cards', className].filter(Boolean).join(' ')}
+      data-sliding={sliding || undefined}
+    >
+      <span ref={mark} className="sela-radio-cards__mark" aria-hidden="true" />
       {options.map((o, i) => (
         <div
           key={o.value}
+          data-flip-key={o.value}
           ref={(el) => {
             refs.current[i] = el;
           }}

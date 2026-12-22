@@ -19,6 +19,8 @@ export function ExpiryField({ value, onChange, min, max }: {
 }) {
   const id = useId();
   const error = expiryError(value, min, max);
+  // Checked on every change, so a problem shows while you type. A valid value keeps
+  // the neutral border; colour appears only on an error (60:30:10 accent budget).
   return (
     <div className="sela-field">
       <label htmlFor={id} className="sela-field__label">Offer valid until</label>

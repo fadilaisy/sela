@@ -1,8 +1,17 @@
 // C4 result. The client's own decision and the provider's confirmation are two
 // separate cards (F6, F14). Pending resolution uses the stage tint and never the
 // success colour; only a checked (Resolved) request shows "Verified".
+//
+// Connected progress: when the request moves on while the page is open, the track
+// and the timeline advance one step at a time, and everything that says how far it
+// got (title, pills, notes) follows the steps as drawn. "Verified" therefore shows
+// only once the last step is reached, never while the track is still moving.
+import { useEffect, useState } from 'react';
+import type { ClientOption, ClientRequestView } from '../../../../src/shared/api.ts';
 import { formatShortDate, listText } from '../../../ui/format.ts';
-import { Button, Card, Money, Notice, Timeline, type TimelineState } from '../../../ui/primitives/index.ts';
+import { useStepProgress, type ProgressState } from '../../../ui/motion.ts';
+import { Button, Card, Money, Notice, Timeline, VerifiedHero } from '../../../ui/primitives/index.ts';
+import { moneyStat, verifiedSub } from '../../../ui/primitives/VerifiedHero.tsx';
 import { useClientApp } from '../App.tsx';
 import { ClientPage } from '../shell.tsx';
 import { acceptedOption, headline, laterReleaseName, staying } from '../text.ts';
@@ -10,46 +19,70 @@ import { ErrorNotice, StatusPill, useReachable } from './common.tsx';
 
 type Phase = 'accepted' | 'confirmed' | 'done';
 
-function usePhase(): Phase {
-  const { view } = useClientApp();
+const KEYS = ['accepted', 'confirm', 'update', 'check'] as const;
+
+function phaseOf(view: ClientRequestView): Phase {
   return view.status === 'Verified' ? 'done' : view.status === 'Pending resolution' ? 'confirmed' : 'accepted';
 }
 
-/** The four steps after acceptance. "Verified" names the last one only once it is checked. */
-function steps(phase: Phase): { key: string; title: string; state: TimelineState }[] {
+/** The four steps after acceptance, as states. */
+export function targetSteps(phase: Phase): ProgressState[] {
   const confirmed = phase !== 'accepted';
   const done = phase === 'done';
-  return [
-    { key: 'accepted', title: 'You accepted', state: 'done' },
-    { key: 'confirm', title: 'Your provider confirms', state: confirmed ? 'done' : 'current' },
-    { key: 'update', title: 'Plan updated', state: done ? 'done' : confirmed ? 'current' : 'todo' },
-    { key: 'check', title: done ? 'Verified' : 'Checked', state: done ? 'done' : 'todo' },
-  ];
+  return ['done', confirmed ? 'done' : 'current', done ? 'done' : confirmed ? 'current' : 'todo', done ? 'done' : 'todo'];
+}
+
+/** How far the drawn steps got: "done" only once the last step is drawn done. */
+function shownPhase(shown: ProgressState[]): Phase {
+  return shown[3] === 'done' ? 'done' : shown[1] === 'done' ? 'confirmed' : 'accepted';
+}
+
+const TITLES: Record<(typeof KEYS)[number], string> = {
+  accepted: 'You accepted',
+  confirm: 'Your provider confirms',
+  update: 'Plan updated',
+  check: 'Checked',
+};
+
+/** Step title; the last one is named "Verified" only once it is drawn done. */
+function stepTitle(key: (typeof KEYS)[number], state: ProgressState): string {
+  return key === 'check' && state === 'done' ? 'Verified' : TITLES[key];
+}
+
+/**
+ * Set when the client accepts on C3, so C4 opens with "You accepted" completing
+ * and the provider step lighting up, instead of appearing already there.
+ */
+let playNextResult = false;
+export function playResultArrival() {
+  playNextResult = true;
 }
 
 // Mobbin: Selfridges decision pending (horizontal numbered track with the current step)
-function ProgressTrack() {
-  const phase = usePhase();
+function ProgressTrack({ shown }: { shown: ProgressState[] }) {
   return (
     <ol className="sela-htrack" aria-label="Progress">
-      {steps(phase).map((s, i) => (
-        <li key={s.key} className={`sela-htrack__step is-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
-          <span className="sela-htrack__label">
-            {s.title}
-            <span className="sela-visually-hidden">{s.state === 'done' ? ' (done)' : s.state === 'current' ? ' (in progress)' : ' (not yet)'}</span>
-          </span>
-          <span className="sela-htrack__bar" aria-hidden="true">
-            <span className="sela-htrack__num">{i + 1}</span>
-          </span>
-        </li>
-      ))}
+      {KEYS.map((key, i) => {
+        const s = shown[i];
+        return (
+          <li key={key} className={`sela-htrack__step is-${s}`} aria-current={s === 'current' ? 'step' : undefined}>
+            <span className="sela-htrack__label">
+              {stepTitle(key, s)}
+              <span className="sela-visually-hidden">{s === 'done' ? ' (done)' : s === 'current' ? ' (in progress)' : ' (not yet)'}</span>
+            </span>
+            <span className="sela-htrack__bar" aria-hidden="true">
+              <span className="sela-htrack__fill" />
+              <span className="sela-htrack__num">{i + 1}</span>
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
 // Mobbin: Selfridges decision pending (info pair: what happened / timeframe)
-function InfoPair() {
-  const phase = usePhase();
+function InfoPair({ phase }: { phase: Phase }) {
   const { view } = useClientApp();
   const pair = {
     accepted: ['Your acceptance is recorded', 'Your provider confirms next. Until they do, nothing in your plan changes.'],
@@ -71,8 +104,8 @@ function InfoPair() {
 }
 
 // Mobbin: Hers status timeline (done steps checked, current dot with "In progress", future muted)
-function ProviderConfirmation() {
-  const phase = usePhase();
+function ProviderConfirmation({ shown }: { shown: ProgressState[] }) {
+  const phase = shownPhase(shown);
   const confirmed = phase !== 'accepted';
   const done = phase === 'done';
   const pill = done ? (
@@ -85,7 +118,7 @@ function ProviderConfirmation() {
   const detail: Record<string, string> = {
     accepted: 'Recorded. Nothing in your plan changed.',
     confirm: confirmed ? 'Confirmed' : 'Waiting for your provider',
-    update: done ? 'Updated' : confirmed ? 'Updating now' : 'After your provider confirms',
+    update: shown[2] === 'done' ? 'Updated' : shown[2] === 'current' ? 'Updating now' : 'After your provider confirms',
     check: done ? 'Every change read back and matches' : 'After the update, each change is read back',
   };
   return (
@@ -99,11 +132,13 @@ function ProviderConfirmation() {
       </p>
       <Timeline
         label="Provider progress"
-        items={steps(phase).map((s) => ({
-          ...s,
-          title: s.key === 'check' && done ? 'All changes verified' : s.title,
-          detail: detail[s.key],
-          chip: s.state === 'current' ? 'In progress' : undefined,
+        className="sela-timeline--live"
+        items={KEYS.map((key, i) => ({
+          key,
+          state: shown[i],
+          title: key === 'check' && done ? 'All changes verified' : stepTitle(key, shown[i]),
+          detail: detail[key],
+          chip: shown[i] === 'current' ? 'In progress' : undefined,
         }))}
       />
     </Card>
@@ -131,13 +166,53 @@ function SampleProvider() {
   );
 }
 
+/**
+ * Peak-end hero once every change is verified, from the client view only: the
+ * added feature, the launch date, the features the client protected that stayed,
+ * the price, how many features moved and how many changes were checked.
+ */
+function ResultHero({ option }: { option: ClientOption | null }) {
+  const { view, protectedIds } = useClientApp();
+  const target = view.lastAgreed.targetDate;
+  const kept = option
+    ? staying(view, option).filter((m) => protectedIds.has(m.deliverableId)).map((m) => m.name)
+    : view.clientLocks.map((l) => l.name);
+  const changes = option ? option.added.length + option.deferred.length : 0;
+  return (
+    <VerifiedHero
+      source={view.mode === 'sample' ? 'Verified in sample' : 'Verified in Jira'}
+      headline={`${headline(view)} is in your ${formatShortDate(target)} launch.`}
+      sub={verifiedSub(target, option?.deliveryDate ?? target, kept)}
+      stats={
+        option
+          ? [
+              moneyStat('charge', 'Extra charge', option.customerPrice),
+              { key: 'deferred', label: option.deferred.length === 1 ? 'Feature deferred' : 'Features deferred', value: option.deferred.length },
+              { key: 'verified', label: 'Changes verified', value: changes, format: (n) => `${n}/${changes}` },
+            ]
+          : []
+      }
+    />
+  );
+}
+
+const SHOWN_STATUS: Record<Phase, ClientRequestView['status']> = { accepted: 'Accepted', confirmed: 'Pending resolution', done: 'Verified' };
+
 export function ResultScreen() {
   const { view, block, sample, navigate, busy, acceptedOptionId, note } = useClientApp();
   const reachable = useReachable();
   const option = acceptedOption(view, acceptedOptionId);
   const release = view.lastAgreed.releaseName;
-  const done = view.status === 'Verified';
-  const confirmed = view.status === 'Pending resolution';
+  const [from] = useState<ProgressState[] | null>(() => (playNextResult ? ['current', 'todo', 'todo', 'todo'] : null));
+  useEffect(() => {
+    playNextResult = false;
+  }, []);
+  const shown = useStepProgress(targetSteps(phaseOf(view)), { from });
+  const phase = shownPhase(shown);
+  const done = phase === 'done';
+  const confirmed = phase === 'confirmed';
+  // The header pill follows the drawn steps too, so it can't say "Verified" early.
+  const statusView = view.status in { Accepted: 1, 'Pending resolution': 1, Verified: 1 } ? { ...view, status: SHOWN_STATUS[phase] } : view;
   const title = done ? `${headline(view)} is in the ${release} launch` : confirmed ? 'Updating your plan' : 'Waiting for provider confirmation';
 
   return (
@@ -145,21 +220,24 @@ export function ResultScreen() {
       screen="result"
       stage="confirm"
       title={title}
-      status={<StatusPill view={view} block={block} />}
+      status={<StatusPill view={statusView} block={block} />}
       sub={done ? 'Your plan below is the one now in effect.' : 'You accepted. Your provider confirms separately before anything changes.'}
       sample={sample}
       reachable={reachable}
       onNavigate={navigate}
       busy={busy}
+      done={done}
     >
       <ErrorNotice />
+      {/* Peak-end: only once the last step is drawn done (never while pending). */}
+      {done && <ResultHero option={option} />}
       {note === 'cancellation-requested' && (
-        <Notice title="Cancellation requested" live>
+        <Notice title="Cancellation requested" live className="sela-appear">
           Your provider reviews it with you. Nothing is undone automatically, and the steps below are on hold until then.
         </Notice>
       )}
-      <ProgressTrack />
-      <InfoPair />
+      <ProgressTrack shown={shown} />
+      <InfoPair phase={phase} />
       <div className="sela-split">
         <div className="sela-split__main sela-stack">
           {/* Mobbin: Selfridges decision pending (submission summary table with a status pill) */}
@@ -185,7 +263,7 @@ export function ResultScreen() {
               </p>
             )}
           </Card>
-          <ProviderConfirmation />
+          <ProviderConfirmation shown={shown} />
           <SampleProvider />
         </div>
         {option && (
@@ -210,7 +288,7 @@ export function ResultScreen() {
           </Card>
         )}
       </div>
-      {!done && (
+      {view.status !== 'Verified' && (
         <div className="sela-actions">
           <Button variant="danger" onClick={() => navigate('withdraw')}>Ask to cancel</Button>
           <Button variant="quiet" onClick={() => navigate('request')}>Back to request</Button>
