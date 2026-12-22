@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { JiraReadPort } from '../../../src/release/types.ts';
+import { createBridgeClient } from '../../ui/data/bridge-client.ts';
 import { handleImportRelease, handleListReleases, type ForgeContext } from '../../../src/release/handlers.ts';
 import { createSampleClient } from '../../ui/data/sample-client.ts';
 import { App } from './App.tsx';
@@ -64,6 +66,63 @@ describe('release import inside the Sela provider page', () => {
     await user.click(await screen.findByRole('button', { name: 'Import a release' }));
     await screen.findByText('Access denied');
     expect(screen.getByText(/not a Sela provider for this project/)).toBeTruthy();
+    expect(screen.queryByLabelText('Release')).toBeNull();
+  });
+
+  it('lets a Browse-only member reach the import denial and isolated sample, without reading Jira releases', async () => {
+    const user = userEvent.setup();
+    const getProjectVersions = vi.fn(async () => { throw new Error('unauthorized release read'); });
+    const getVersion = vi.fn(async () => { throw new Error('unauthorized version read'); });
+    const getFields = vi.fn(async () => { throw new Error('unauthorized field read'); });
+    const searchJql = vi.fn(async () => { throw new Error('unauthorized issue read'); });
+    const getMyPermissions = vi.fn(async () => ({
+      status: 200,
+      body: { permissions: {
+        BROWSE_PROJECTS: { havePermission: true },
+        ADMINISTER_PROJECTS: { havePermission: false },
+      } },
+    }));
+    const port: JiraReadPort = {
+      getProject: async () => ({ status: 200, body: { id: '10001', key: 'SL', name: 'Private project' } }),
+      getMyPermissions, getProjectVersions, getVersion, getFields, searchJql,
+    };
+    const livePort = vi.fn(() => port);
+    const invoke: ImportInvoke = (key, payload) => {
+      if (key === 'provider.listReleases') return handleListReleases(payload, PAGE_CTX, { livePort });
+      if (key === 'provider.importRelease') return handleImportRelease(payload, PAGE_CTX, { livePort });
+      throw new Error('Unexpected operation');
+    };
+    const workspaceInvoke = vi.fn(async () => { throw new Error('no fake request should be loaded'); });
+    render(<App
+      client={createBridgeClient({ requestId: null, invoke: workspaceInvoke })}
+      bootstrapFailure={{ status: 'denied', message: 'Only project administrators of this project can act as the Sela provider.' }}
+      importInvoke={invoke}
+    />);
+    await screen.findByText('Only project administrators of this project can act as the Sela provider.');
+    expect(screen.queryByText('No change requests yet')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Import a release' }));
+    await screen.findByText(/reason: not_provider/);
+    expect(screen.queryByLabelText('Release')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Check access again' }));
+    await screen.findByText(/reason: not_provider/);
+    expect(getMyPermissions).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText('Release')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Switch to sample data' }));
+    const select = (await screen.findByLabelText('Release')) as HTMLSelectElement;
+    await user.selectOptions(select, select.options[1].value);
+    await user.click(screen.getByRole('button', { name: 'Import release' }));
+    await screen.findByRole('table');
+    expect(screen.queryByText('Private project')).toBeNull();
+    expect(livePort).toHaveBeenCalledTimes(2);
+    expect(getProjectVersions).not.toHaveBeenCalled();
+    expect(getVersion).not.toHaveBeenCalled();
+    expect(getFields).not.toHaveBeenCalled();
+    expect(searchJql).not.toHaveBeenCalled();
+    expect(workspaceInvoke).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Switch to live Jira' }));
+    await screen.findByText(/reason: not_provider/);
+    expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByLabelText('Release')).toBeNull();
   });
 

@@ -86,15 +86,19 @@ function defaultExpiry(view: ProviderRequestView, today: IsoDate): IsoDate {
   return next > view.baseline.targetDate ? view.baseline.targetDate : next;
 }
 
+export type BootstrapFailure = Extract<Load, { status: 'denied' | 'error' }>;
+
 export interface AppProps {
   client: SelaClient;
   /** First screen; defaults from the request state. Tests use it to open P2 directly. */
   initialScreen?: Screen;
   /** Resolver call for the release import. Omitted outside Forge, which hides the import. */
   importInvoke?: ImportInvoke;
+  /** A failed live request discovery is not an empty workspace or a fake request. */
+  bootstrapFailure?: BootstrapFailure;
 }
 
-export function App({ client: initialClient, initialScreen, importInvoke }: AppProps) {
+export function App({ client: initialClient, initialScreen, importInvoke, bootstrapFailure }: AppProps) {
   const [client, setClient] = useState(initialClient);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [screen, setScreen] = useState<Screen | null>(initialScreen ?? null);
@@ -108,7 +112,7 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
   const [shownStatus, setShownStatus] = useState<Load['status']>('loading');
   const [leaving, setLeaving] = useState<Load['status'] | null>(null);
   const lastError = useRef('');
-  if (load.status === 'error') lastError.current = load.message;
+  if (load.status === 'error' || load.status === 'denied') lastError.current = load.message;
   if (shownStatus !== load.status) {
     // Derived during render so the old state never unmounts before its fade. Any
     // state but the workspace itself fades out (skeleton, empty, denied, error).
@@ -125,7 +129,7 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
 
   const reload = useCallback(async (): Promise<ProviderRequestView | null> => {
     if (!requestId) {
-      setLoad({ status: 'empty' });
+      setLoad(bootstrapFailure ?? { status: 'empty' });
       return null;
     }
     const seq = ++loadSeq.current;
@@ -148,7 +152,7 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
     setWhatIf((w) => w ?? initWhatIf(view, today));
     setValidUntil((v) => v ?? defaultExpiry(view, today));
     return view;
-  }, [client, requestId]);
+  }, [client, requestId, bootstrapFailure]);
 
   useEffect(() => {
     setLoad({ status: 'loading' });
@@ -234,8 +238,12 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
     if (status === 'empty') {
       return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} onImport={openImport} />;
     }
-    if (status === 'denied') return <DeniedState sample={sample} />;
-    return <LoadError sample={sample} message={message} onRetry={() => void reload()} />;
+    const retry = () => {
+      if (bootstrapFailure) window.location.reload();
+      else void reload();
+    };
+    if (status === 'denied') return <DeniedState sample={sample} message={message} onImport={openImport} onRetry={retry} />;
+    return <LoadError sample={sample} message={message} onRetry={retry} />;
   };
   let body: ReactNode;
   if (load.status === 'ready' && app) {
@@ -248,7 +256,7 @@ export function App({ client: initialClient, initialScreen, importInvoke }: AppP
       </Ctx.Provider>
     );
   } else {
-    body = stateScreen(load.status, load.status === 'error' ? load.message : 'Loading');
+    body = stateScreen(load.status, load.status === 'error' || load.status === 'denied' ? load.message : 'Loading');
   }
   // One state to the next (skeleton to content, empty to sample data, error to a
   // retry): the old state stays on top for one fade while the new one fades in

@@ -263,13 +263,22 @@ export function EmptyState({ sample, onTrySample, onImport }: { sample: boolean;
   );
 }
 
-export function DeniedState({ sample }: { sample: boolean }) {
+export function DeniedState({ sample, message, onImport, onRetry }: {
+  sample: boolean;
+  message: string;
+  onImport?: (() => void) | null;
+  onRetry: () => void;
+}) {
   return (
     <Page screen="overview" breadcrumb="Sela" title="You can't open Sela in this project" sample={sample} showStepper={false}>
+      <Notice tone="danger" title="Access denied" live>{message}</Notice>
       <Card>
-        <p>
-          Sela only shows change requests to people on the project team. Ask a project admin to add you, then reload this page.
-        </p>
+        <p>Live provider actions require both Browse Projects and Administer Projects in this project.</p>
+        <div className="sela-actions">
+          <Button onClick={onRetry}>Check access again</Button>
+          {onImport && <Button onClick={onImport}>Import a release</Button>}
+        </div>
+        {onImport && <p className="sela-meta">Release import checks your Jira permissions separately. You can also switch to the isolated Atlas sample there.</p>}
       </Card>
     </Page>
   );
