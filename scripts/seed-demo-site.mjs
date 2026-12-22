@@ -29,14 +29,15 @@ const auth = 'Basic ' + Buffer.from(`${email}:${token}`).toString('base64');
 async function jira(method, path, body, { ok = [200, 201, 204], allow = [] } = {}) {
   const res = await fetch(`https://${site}${path}`, {
     method,
-    headers: { Authorization: auth, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Authorization: auth, Accept: 'application/json', ...(path.startsWith('/rest/servicedeskapi/') ? { 'X-ExperimentalApi': 'opt-in' } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
   if (!ok.includes(res.status) && !allow.includes(res.status)) {
     throw new Error(`${method} ${path} -> HTTP ${res.status}: ${text.slice(0, 400)}`);
   }
+  const contentType = res.headers.get('content-type') ?? '';
+  const data = text && contentType.includes('json') ? JSON.parse(text) : (text || null);
   return { status: res.status, data };
 }
 
