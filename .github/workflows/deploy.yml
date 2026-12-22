@@ -23,6 +23,32 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
+      - name: Validate Forge credentials
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          invalid=0
+          if [[ -z "${FORGE_EMAIL//[[:space:]]/}" ]]; then
+            echo "::error title=Forge credentials missing::Configure FORGE_EMAIL in Settings > Secrets and variables > Actions."
+            invalid=1
+          elif [[ "$FORGE_EMAIL" == mailto:* || ! "$FORGE_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]]; then
+            echo "::error title=Forge email invalid::FORGE_EMAIL must be the plain Atlassian app contributor email, not a mailto link."
+            invalid=1
+          fi
+          if [[ -z "${FORGE_API_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error title=Forge credentials missing::Configure FORGE_API_TOKEN as an encrypted Actions secret."
+            invalid=1
+          elif [[ "$FORGE_API_TOKEN" =~ [[:space:]] ]]; then
+            echo "::error title=Forge token format invalid::Re-copy the token without whitespace."
+            invalid=1
+          fi
+          if (( invalid != 0 )); then
+            exit 1
+          fi
+          echo "Forge credential inputs are present. Authentication is checked by Forge lint."
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
