@@ -15,6 +15,7 @@ import { WhatIf } from './screens/WhatIf.tsx';
 import { Offer } from './screens/Offer.tsx';
 import { Confirm } from './screens/Confirm.tsx';
 import { LoadingScreen } from './screens/Loading.tsx';
+import { ReleaseImport, type ImportInvoke } from './screens/ReleaseImport.tsx';
 
 /** The alternative the provider chose in P2, carried to P3 for pricing. */
 export interface PendingOffer {
@@ -55,6 +56,8 @@ export interface ProviderApp {
   setValidUntil: (d: IsoDate | null) => void;
   pending: PendingOffer | null;
   setPending: (p: PendingOffer | null) => void;
+  /** Opens the release import (SCRUM-91); null outside Forge, where there is no resolver. */
+  openImport: (() => void) | null;
 }
 
 const Ctx = createContext<ProviderApp | null>(null);
@@ -85,9 +88,11 @@ export interface AppProps {
   client: SelaClient;
   /** First screen; defaults from the request state. Tests use it to open P2 directly. */
   initialScreen?: Screen;
+  /** Resolver call for the release import. Omitted outside Forge, which hides the import. */
+  importInvoke?: ImportInvoke;
 }
 
-export function App({ client: initialClient, initialScreen }: AppProps) {
+export function App({ client: initialClient, initialScreen, importInvoke }: AppProps) {
   const [client, setClient] = useState(initialClient);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [screen, setScreen] = useState<Screen | null>(initialScreen ?? null);
@@ -96,6 +101,8 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
   const [pending, setPending] = useState<PendingOffer | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const openImport = useMemo(() => (importInvoke ? () => setImporting(true) : null), [importInvoke]);
   const requestId = client.defaultRequestId;
   const loadSeq = useRef(0);
 
@@ -188,13 +195,23 @@ export function App({ client: initialClient, initialScreen }: AppProps) {
       setValidUntil,
       pending,
       setPending,
+      openImport,
     };
-  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending]);
+  }, [client, view, today, whatIf, screen, reload, call, actionError, busy, validUntil, pending, openImport]);
 
   const sample = client.mode === 'sample';
+  if (importing && importInvoke) {
+    return (
+      <ReleaseImport
+        invoke={importInvoke}
+        onBack={() => setImporting(false)}
+        backLabel={load.status === 'ready' ? 'Back to change requests' : 'Back'}
+      />
+    );
+  }
   if (load.status === 'loading') return <LoadingScreen sample={sample} />;
   if (load.status === 'empty') {
-    return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} />;
+    return <EmptyState sample={sample} onTrySample={() => setClient(createSampleClient())} onImport={openImport} />;
   }
   if (load.status === 'denied') return <DeniedState sample={sample} />;
   if (load.status === 'error' || !app) {
