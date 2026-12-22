@@ -59,7 +59,7 @@ export function Page({ screen, breadcrumb, title, status, sub, actions, sample, 
   const steps = providerSteps(screen, done, onNavigate);
   return (
     <PageFrame
-      stage={STAGE_OF[screen]}
+      stage={done ? 'done' : STAGE_OF[screen]}
       breadcrumb={breadcrumb}
       title={title}
       status={status}

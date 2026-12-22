@@ -3,38 +3,47 @@
    current step, selected sub-choices, focus ring and data marks). */
 :root {
   /* Neutral ramp */
-  --sela-ink: #1a1d29;
-  --sela-charcoal: #3d3f4a;
-  --sela-muted: #5e6470;
-  --sela-slate: #7d8491;
-  --sela-silver: #b1b2b5;
-  --sela-canvas: #f3f4f6;
+  --sela-ink: #172f2c;
+  --sela-charcoal: #304a45;
+  --sela-muted: #5a6f69;
+  --sela-slate: #75877f;
+  --sela-silver: #aab8b3;
+  --sela-canvas: #f6f8f7;
   --sela-surface: #ffffff;
-  --sela-sunken: #ecedf0;
-  --sela-hairline: rgba(26, 29, 41, 0.1);
-  --sela-hairline-strong: rgba(26, 29, 41, 0.16);
+  --sela-sunken: #eaf0ed;
+  --sela-hairline: rgba(23, 47, 44, 0.1);
+  --sela-hairline-strong: rgba(23, 47, 44, 0.16);
 
-  /* Stage hues: d1 level-1, d2 darker sub-level, d3 deepest, tint, line */
-  --sela-request-d1: #4a4f8c;
-  --sela-request-d2: #353a6e;
-  --sela-request-d3: #23264a;
-  --sela-request-tint: #eeeff7;
-  --sela-request-line: #cfd1e8;
-  --sela-request-data2: #a9add6;
+  /* Brand green (Fadil's foundation): primary buttons, the active stages and Done */
+  --sela-brand-d1: #007962;
+  --sela-brand-d2: #076750;
+  --sela-brand-d3: #083b36;
+  --sela-brand-tint: #e3f4ec;
+  --sela-brand-line: #b5dccd;
+  --sela-brand-data2: #86c7b0;
 
-  --sela-whatif-d1: #2f62b0;
-  --sela-whatif-d2: #1f4886;
-  --sela-whatif-d3: #142f59;
-  --sela-whatif-tint: #e8eff9;
-  --sela-whatif-line: #c4d4ee;
-  --sela-whatif-data2: #9db8e3;
+  /* Stage hues: Request, What-if and Offer share the brand green. Confirm stays
+     copper so a pending result never looks verified. d1 level-1, d2 darker sub-level, d3 deepest, tint, line */
+  --sela-request-d1: var(--sela-brand-d1);
+  --sela-request-d2: var(--sela-brand-d2);
+  --sela-request-d3: var(--sela-brand-d3);
+  --sela-request-tint: var(--sela-brand-tint);
+  --sela-request-line: var(--sela-brand-line);
+  --sela-request-data2: var(--sela-brand-data2);
 
-  --sela-offer-d1: #1f6f78;
-  --sela-offer-d2: #165359;
-  --sela-offer-d3: #0d363b;
-  --sela-offer-tint: #e5f1f2;
-  --sela-offer-line: #b9dadd;
-  --sela-offer-data2: #8cc3c8;
+  --sela-whatif-d1: var(--sela-brand-d1);
+  --sela-whatif-d2: var(--sela-brand-d2);
+  --sela-whatif-d3: var(--sela-brand-d3);
+  --sela-whatif-tint: var(--sela-brand-tint);
+  --sela-whatif-line: var(--sela-brand-line);
+  --sela-whatif-data2: var(--sela-brand-data2);
+
+  --sela-offer-d1: var(--sela-brand-d1);
+  --sela-offer-d2: var(--sela-brand-d2);
+  --sela-offer-d3: var(--sela-brand-d3);
+  --sela-offer-tint: var(--sela-brand-tint);
+  --sela-offer-line: var(--sela-brand-line);
+  --sela-offer-data2: var(--sela-brand-data2);
 
   --sela-confirm-d1: #9a5a1f;
   --sela-confirm-d2: #74431a;
@@ -79,7 +88,7 @@
   --sela-layer-1: var(--sela-surface);
   --sela-layer-2: var(--sela-surface);
   --sela-shadow-1: none;
-  --sela-shadow-2: 0 1px 2px rgba(26, 29, 41, 0.12);
+  --sela-shadow-2: 0 1px 2px rgba(23, 47, 44, 0.12);
 
   /* Motion: starts at once, eases out, 150-350ms, interruptible (CSS transitions
      and WAAPI retarget from the current value). Off under prefers-reduced-motion. */
@@ -134,4 +143,12 @@
   --stage-tint: var(--sela-confirm-tint);
   --stage-line: var(--sela-confirm-line);
   --stage-data2: var(--sela-confirm-data2);
+}
+[data-stage='done'] {
+  --stage-d1: var(--sela-brand-d1);
+  --stage-d2: var(--sela-brand-d2);
+  --stage-d3: var(--sela-brand-d3);
+  --stage-tint: var(--sela-brand-tint);
+  --stage-line: var(--sela-brand-line);
+  --stage-data2: var(--sela-brand-data2);
 }

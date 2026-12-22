@@ -85,11 +85,11 @@ textarea {
   transition: background-color var(--sela-dur-fast) var(--sela-ease), border-color var(--sela-dur-fast) var(--sela-ease), color var(--sela-dur-fast) var(--sela-ease);
 }
 .sela-btn--primary {
-  background: var(--sela-ink);
+  background: var(--sela-brand-d1);
   color: #ffffff;
 }
 .sela-btn--primary:hover:not(:disabled) {
-  background: var(--sela-charcoal);
+  background: var(--sela-brand-d2);
 }
 .sela-btn--secondary {
   background: var(--sela-surface);
@@ -730,7 +730,7 @@ button.sela-stepper__item:hover {
   justify-content: center;
   min-height: var(--sela-target);
   border-radius: var(--sela-radius);
-  background: var(--sela-ink);
+  background: var(--sela-brand-d1);
   color: var(--sela-surface);
   font-weight: 600;
 }
@@ -1047,10 +1047,9 @@ button.sela-stepper__item:hover {
   }
 }
 
-/* Verified hero (peak-end): only on a verified result. Ink band (the structure
-   colour, so the page keeps its 10% accent), the success check in the success
-   colour, white sentence-case text, and the summit art in four flat tones (ink
-   range, two copper stage tones, the copper line colour for the path and flag). */
+/* Verified hero (peak-end): only on a verified result. Deep brand
+   green band, the success check in the success colour, white sentence-case text,
+   and the summit art in flat brand greens with a copper-line path and flag. */
 .sela-hero {
   background: var(--sela-layer-1);
   border: 1px solid var(--sela-hairline);
@@ -1058,7 +1057,7 @@ button.sela-stepper__item:hover {
   overflow: hidden;
 }
 .sela-hero__band {
-  background: var(--sela-ink);
+  background: var(--sela-brand-d3);
   color: #ffffff;
 }
 .sela-hero__text {
@@ -1114,13 +1113,13 @@ button.sela-stepper__item:hover {
   height: 140px;
 }
 .sela-hero__range {
-  fill: var(--sela-charcoal);
+  fill: var(--sela-brand-d2);
 }
 .sela-hero__peak {
-  fill: var(--sela-confirm-d2);
+  fill: var(--sela-brand-d1);
 }
 .sela-hero__hill {
-  fill: var(--sela-confirm-d1);
+  fill: var(--sela-brand-data2);
 }
 .sela-hero__trail {
   fill: none;
