@@ -22,7 +22,8 @@ jobs:
       - run: npm run check
       # Backend bundle (src/generated) and both Custom UI builds.
       - run: npm run build
-      - name: Forge lint
-        run: npx --yes @forge/cli@14.2.0 lint
-        env:
-          FORGE_DISABLE_ANALYTICS: 'true'
+      # Forge lint requires Atlassian authentication. Never make credentials
+      # available to pull-request code. The protected manual deploy workflow
+      # performs authenticated Forge lint before deploying.
+      - name: Forge lint status
+        run: echo "Authenticated Forge lint runs in the manual deploy workflow."
