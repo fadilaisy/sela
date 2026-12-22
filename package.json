@@ -16,6 +16,7 @@
     "build:ui": "vite build --config static/provider/vite.config.ts && vite build --config static/client/vite.config.ts",
     "dev:provider": "vite --config static/provider/vite.config.ts",
     "dev:client": "vite --config static/client/vite.config.ts",
+    "dev:demo": "vite --config static/demo/vite.config.ts",
     "check": "npm run typecheck && npm test && npm run check:ui"
   },
   "devDependencies": {
